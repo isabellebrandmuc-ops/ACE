@@ -54,6 +54,16 @@ export default function TagAnsicht({ kind }) {
           {d.frei && <div className="karte"><p style={{ margin: 0 }}>Schulfrei: <b>{d.frei.name}</b>{d.frei.bis ? ` bis ${kurz(d.frei.bis)}` : ''}</p></div>}
           {!t && <div className="karte"><p style={{ margin: 0 }}>An diesem Tag hat {kind.name} noch nicht mit Ace gearbeitet.</p></div>}
 
+          {d.tagesplan && (
+            <div className="karte">
+              <div className="zeile" style={{ justifyContent: 'space-between' }}><h2 style={{ margin: 0 }}>Tagesplan</h2><span className="chip gelb">{d.tagesplan.erledigt} / {d.tagesplan.gesamt} erledigt</span></div>
+              <div className="fortschritt"><span style={{ width: `${d.tagesplan.gesamt ? Math.round(d.tagesplan.erledigt / d.tagesplan.gesamt * 100) : 0}%` }} /></div>
+              <ul className="plan">{d.tagesplan.liste.map((x) => (
+                <li key={x.id} className={x.erledigt ? 'fertig' : ''}><label><input type="checkbox" checked={!!x.erledigt} readOnly disabled /><span><b>{x.titel}</b>{x.hinweis ? <span className="klein"> · {x.hinweis}</span> : null}</span></label></li>
+              ))}</ul>
+            </div>
+          )}
+
           {t?.abschluss && (
             <div className="karte" style={{ borderLeft: '5px solid var(--yel)' }}>
               <h2>Zusammenfassung der Sitzung</h2>

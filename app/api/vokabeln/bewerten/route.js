@@ -12,6 +12,6 @@ export async function POST(req) {
   if (!v) return fehler('Nicht gefunden', 404);
   const kasten = gewusst ? Math.min(5, v.kasten + 1) : 0;
   const faellig = gewusst ? plusTage(heute(), INTERVALLE[kasten]) : heute();
-  await db()`update vokabeln set kasten = ${kasten}, faellig = ${faellig} where id = ${id}`;
+  await db()`update vokabeln set kasten = ${kasten}, faellig = ${faellig}, zuletzt_geuebt = ${heute()} where id = ${id}`;
   return json({ kasten, faellig });
 }

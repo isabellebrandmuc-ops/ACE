@@ -5,6 +5,7 @@ import { lerntag, speichern, faelligeVokabeln } from '@/lib/lerntag';
 import { db } from '@/lib/db';
 import { heute } from '@/lib/zeit';
 import { ki, MODELL, COACH_REGELN, kontext } from '@/lib/ai';
+import { tagesplan, tagesplanText } from '@/lib/tagesplan';
 
 export const maxDuration = 60;
 
@@ -25,7 +26,8 @@ export async function POST(req) {
   }
   const verlauf = [...(t.chat || []), { role: 'user', content: eingabe }].slice(-30);
   if (verlauf[0]?.role !== 'user') verlauf.shift();
-  const system = `${COACH_REGELN}\n\nKONTEXT VON DEN ELTERN:\n${kontext(k.name, k.profil, t.tag, { analyse: t.analyse, erledigt: t.erledigt, vokabeln: faellig, material: t.material })}${zusatz}`;
+  const planText = tagesplanText(await tagesplan(k, t));
+  const system = `${COACH_REGELN}\n\nKONTEXT VON DEN ELTERN:\n${kontext(k.name, k.profil, t.tag, { analyse: t.analyse, erledigt: t.erledigt, vokabeln: faellig, material: t.material })}\n${planText}${zusatz}`;
 
   const enc = new TextEncoder();
   const body = new ReadableStream({

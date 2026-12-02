@@ -81,3 +81,7 @@ create table if not exists app_einstellungen (
 
 -- Version 6: tägliches Eltern-Update
 alter table familien add column if not exists tagesupdate_mail boolean not null default true;
+
+-- Version 7: Tagesplan
+alter table lerntage add column if not exists aufgaben jsonb not null default '{}'::jsonb;
+alter table vokabeln add column if not exists zuletzt_geuebt text;

@@ -184,6 +184,7 @@ function KindBearbeiten({ kind, neuLaden, weg }) {
           <div className="feld"><label htmlFor="no">Aktuelle Noten</label><textarea id="no" placeholder="z. B. Mathe 4, Englisch 3, Latein 4" value={p.noten || ''} onChange={(e) => setze('noten', e.target.value)} /></div>
         </div>
         <div className="raster">
+          <div className="feld"><label htmlFor="vf">Täglich Vokabeln lernen in</label><input id="vf" placeholder="Englisch, Latein" value={p.vokabelfaecher || ''} onChange={(e) => setze('vokabelfaecher', e.target.value)} /></div>
           <div className="feld"><label htmlFor="da">Dauer einer Lernsitzung (Minuten)</label><input id="da" inputMode="numeric" placeholder="30" value={p.dauer || ''} onChange={(e) => setze('dauer', e.target.value.replace(/\D/g, '').slice(0, 3))} /></div>
           <div className="feld"><label htmlFor="lz">Übliche Lernzeit</label><input id="lz" placeholder="z. B. nach dem Mittagessen, 15 Uhr" value={p.lernzeit || ''} onChange={(e) => setze('lernzeit', e.target.value)} /></div>
         </div>

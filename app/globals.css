@@ -80,3 +80,12 @@ label{font-weight:600;font-size:14px;display:block;margin-bottom:2px}
 .technik .karte p{margin:0}
 .technik .karte button{margin-top:auto;align-self:flex-start}
 .merk{background:var(--grid);border-radius:12px;padding:10px 14px;margin:10px auto 0;max-width:460px;font-size:16px;text-align:left}
+.plan{list-style:none;margin:10px 0 0;padding:0}
+.plan li{display:flex;align-items:center;gap:8px;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line)}
+.plan li:last-child{border-bottom:0}
+.plan label{display:flex;gap:10px;align-items:flex-start;font-weight:400;font-size:16px;margin:0}
+.plan input{width:22px;height:22px;flex:none;margin-top:2px}
+.plan li.fertig b{text-decoration:line-through;color:var(--mute)}
+.klein-btn{min-height:36px;padding:4px 12px;font-size:14px;flex:none}
+.fortschritt{height:10px;background:var(--grid);border-radius:99px;overflow:hidden;margin-top:10px}
+.fortschritt span{display:block;height:100%;background:var(--yel);transition:width .4s}

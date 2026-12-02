@@ -44,6 +44,7 @@ export default function Lernen() {
   const [d, setD] = useState(null);
   const [tab, setTab] = useState('heute');
   const [auftrag, setAuftrag] = useState(null);
+  const [vokFach, setVokFach] = useState('');
   const [fehler, setFehler] = useState('');
   const laden = useCallback(() => api('/api/lernen/heute').then(setD).catch((e) => { if (e.status === 401) location.href = '/kind'; else setFehler(e.message); }), []);
   useEffect(() => { laden(); }, [laden]);
@@ -61,13 +62,19 @@ export default function Lernen() {
       </header>
       <main className="haupt">
         {fehler && <p className="fehler">{fehler}</p>}
-        {!d ? <p className="status">Lädt …</p> : tab === 'heute' ? <Heute d={d} neuLaden={laden} auftrag={auftrag} auftragErledigt={() => setAuftrag(null)} /> : tab === 'vok' ? <Vokabeln neuLaden={laden} /> : <Techniken los={(t) => { setAuftrag(t); setTab('heute'); }} />}
+        {!d ? <p className="status">Lädt …</p> : tab === 'heute' ? <Heute d={d} neuLaden={laden} auftrag={auftrag} auftragErledigt={() => setAuftrag(null)} zuVokabeln={(f) => { setVokFach(f || ''); setTab('vok'); }} /> : tab === 'vok' ? <Vokabeln neuLaden={laden} startFach={vokFach} /> : <Techniken los={(t) => { setAuftrag(t); setTab('heute'); }} />}
       </main>
     </>
   );
 }
 
-function Heute({ d, neuLaden, auftrag, auftragErledigt }) {
+function Heute({ d, neuLaden, auftrag, auftragErledigt, zuVokabeln }) {
+  const [plan, setPlan] = useState(d.tagesplan);
+  useEffect(() => { setPlan(d.tagesplan); }, [d.tagesplan]);
+  async function abhaken(id, wert) {
+    setPlan((p) => ({ ...p, liste: p.liste.map((x) => x.id === id ? { ...x, erledigt: wert } : x) }));
+    try { const r = await api('/api/lernen/aufgabe', { id, wert }); setPlan(r.tagesplan); } catch {}
+  }
   const [analyse, setAnalyse] = useState(d.lerntag.analyse);
   const [erledigt, setErledigt] = useState(d.lerntag.erledigt || {});
   const [chat, setChat] = useState(d.lerntag.chat || []);
@@ -121,7 +128,7 @@ function Heute({ d, neuLaden, auftrag, auftragErledigt }) {
     try {
       const bilder = (await Promise.all(fotos.map(verkleinern))).filter(Boolean);
       const r = await api('/api/lernen/analyse', { bilder });
-      setAnalyse(r.analyse); setErledigt({}); setFotoStatus('Fertig! Jetzt mit Ace weitermachen.');
+      setAnalyse(r.analyse); setErledigt({}); setFotoStatus('Fertig! Jetzt mit Ace weitermachen.'); neuLaden();
       if (!chat.length) senden('Ich habe meine Fotos hochgeladen. Lass uns anfangen.');
     } catch (e) { setFotoStatus(e.message); }
   }
@@ -164,7 +171,7 @@ function Heute({ d, neuLaden, auftrag, auftragErledigt }) {
     catch (e) { setChatStatus(e.message); }
   }
 
-  async function haken(i, v) { setErledigt((x) => ({ ...x, [i]: v })); api('/api/lernen/erledigt', { index: i, wert: v }).catch(() => {}); }
+  async function haken(i, v) { setErledigt((x) => ({ ...x, [i]: v })); await api('/api/lernen/erledigt', { index: i, wert: v }).catch(() => {}); neuLaden(); }
   async function vokabelnUebernehmen(liste) {
     try { const r = await api('/api/vokabeln', { liste }); setImportiert(`${r.neu} neue Vokabeln übernommen`); neuLaden(); } catch (e) { setImportiert(e.message); }
   }
@@ -186,7 +193,31 @@ function Heute({ d, neuLaden, auftrag, auftragErledigt }) {
         </div>
       </div>
 
-      <div className="karte">
+      {plan && (
+        <div className="karte plan-karte">
+          <div className="zeile" style={{ justifyContent: 'space-between' }}>
+            <h2 style={{ margin: 0 }}>Dein Tagesplan</h2>
+            <span className="chip gelb">{plan.erledigt} / {plan.gesamt}</span>
+          </div>
+          <div className="fortschritt"><span style={{ width: `${plan.gesamt ? Math.round(plan.erledigt / plan.gesamt * 100) : 0}%` }} /></div>
+          {plan.erledigt === plan.gesamt ? <p className="hinweis" style={{ margin: '6px 0 0' }}>Alles geschafft für heute. Stark!</p> : null}
+          <ul className="plan">
+            {plan.liste.map((x) => (
+              <li key={x.id} className={x.erledigt ? 'fertig' : ''}>
+                <label>
+                  <input type="checkbox" checked={!!x.erledigt} disabled={x.auto} onChange={(e) => abhaken(x.id, e.target.checked)} aria-label={x.titel} />
+                  <span><b>{x.titel}</b>{x.hinweis ? <span className="klein"> · {x.hinweis}</span> : null}{x.auto ? <span className="klein"> · hakt sich selbst ab</span> : null}</span>
+                </label>
+                {!x.erledigt && x.id.startsWith('vok-') && <button className="rand klein-btn" onClick={() => zuVokabeln(x.vokabelFach)}>Los</button>}
+                {!x.erledigt && x.auftrag && !x.id.startsWith('vok-') && <button className="rand klein-btn" disabled={beschaeftigt} onClick={() => { chatRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }); senden(x.auftrag); }}>Mit Ace</button>}
+                {!x.erledigt && x.id === 'heft' && <button className="rand klein-btn" onClick={() => document.getElementById('fotos-karte')?.scrollIntoView({ behavior: 'smooth' })}>Los</button>}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      <div className="karte" id="fotos-karte">
         <h2><span className="nr">1</span>Heftfotos von heute</h2>
         <p className="hinweis">Alle Hefteinträge von heute und die Seite im Hausaufgabenheft, bis zu 6 Fotos. Die Fotos werden nur ausgewertet, nicht gespeichert.</p>
         <label className="ablage">Fotos aufnehmen oder auswählen<input type="file" accept="image/*" multiple onChange={(e) => { setFotos([...e.target.files].slice(0, 6)); setFotoStatus(''); }} /></label>
@@ -234,7 +265,7 @@ function Heute({ d, neuLaden, auftrag, auftragErledigt }) {
   );
 }
 
-function Vokabeln({ neuLaden }) {
+function Vokabeln({ neuLaden, startFach }) {
   const [liste, setListe] = useState(null);
   const [heute, setHeute] = useState('');
   const [fach, setFach] = useState('');
@@ -244,7 +275,10 @@ function Vokabeln({ neuLaden }) {
   const [fehler, setFehler] = useState('');
   const [merkStatus, setMerkStatus] = useState('');
   const [eigene, setEigene] = useState(null);
-  const laden = useCallback(() => api('/api/vokabeln').then((r) => { setListe(r.vokabeln); setHeute(r.heute); }).catch((e) => setFehler(e.message)), []);
+  const laden = useCallback(() => api('/api/vokabeln').then((r) => {
+    setListe(r.vokabeln); setHeute(r.heute);
+    if (startFach) { const f = [...new Set(r.vokabeln.map((v) => v.fach))].find((x) => (x || '').toLowerCase().startsWith(startFach.toLowerCase().slice(0, 3))); if (f) setFach(f); }
+  }).catch((e) => setFehler(e.message)), []);
   useEffect(() => { laden(); }, [laden]);
   if (!liste) return <p className="status">{fehler || 'Lädt …'}</p>;
 
