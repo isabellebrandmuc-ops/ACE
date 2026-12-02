@@ -1,0 +1,80 @@
+-- Ace Lerncoach – Datenbankschema (PostgreSQL)
+create extension if not exists pgcrypto;
+
+create table if not exists familien (
+  id uuid primary key default gen_random_uuid(),
+  email text unique not null,
+  pw_hash text not null,
+  einwilligung_am timestamptz not null default now(),
+  erstellt_am timestamptz not null default now()
+);
+
+create table if not exists kinder (
+  id uuid primary key default gen_random_uuid(),
+  familie_id uuid not null references familien(id) on delete cascade,
+  name text not null,
+  profil jsonb not null default '{}'::jsonb,
+  login_code text unique not null,
+  pin_hash text,
+  fehlversuche int not null default 0,
+  gesperrt_bis timestamptz,
+  erstellt_am timestamptz not null default now()
+);
+
+create table if not exists lerntage (
+  kind_id uuid not null references kinder(id) on delete cascade,
+  tag text not null,
+  auswertung jsonb,
+  erledigt jsonb not null default '{}'::jsonb,
+  chat jsonb not null default '[]'::jsonb,
+  abschluss jsonb,
+  aktualisiert_am timestamptz not null default now(),
+  primary key (kind_id, tag)
+);
+
+create table if not exists vokabeln (
+  id uuid primary key default gen_random_uuid(),
+  kind_id uuid not null references kinder(id) on delete cascade,
+  fach text not null default '',
+  wort text not null,
+  bedeutung text not null,
+  kasten int not null default 0,
+  faellig text not null,
+  erstellt_am timestamptz not null default now()
+);
+create index if not exists vokabeln_kind on vokabeln(kind_id, faellig);
+
+-- Version 2: Passwort zurücksetzen und Kostenbremse
+alter table familien add column if not exists reset_hash text;
+alter table familien add column if not exists reset_bis timestamptz;
+
+create table if not exists ki_nutzung (
+  familie_id uuid not null references familien(id) on delete cascade,
+  tag text not null,
+  chat int not null default 0,
+  fotos int not null default 0,
+  abschluss int not null default 0,
+  primary key (familie_id, tag)
+);
+
+-- Version 3: Merkhilfen und Wochenberichte
+alter table vokabeln add column if not exists merkhilfe text;
+alter table familien add column if not exists wochenbericht_mail boolean not null default true;
+
+create table if not exists wochenberichte (
+  kind_id uuid not null references kinder(id) on delete cascade,
+  woche text not null,
+  inhalt jsonb not null,
+  erstellt_am timestamptz not null default now(),
+  gemailt_am timestamptz,
+  primary key (kind_id, woche)
+);
+
+-- Version 4: Lernmaterial im Chat
+alter table lerntage add column if not exists material jsonb not null default '[]'::jsonb;
+
+-- Version 5: interne Einstellungen (automatisch erzeugte Schlüssel)
+create table if not exists app_einstellungen (
+  schluessel text primary key,
+  wert text not null
+);

@@ -1,0 +1,339 @@
+'use client';
+import { useEffect, useRef, useState, useCallback } from 'react';
+import { api } from '@/lib/api';
+import AceFigur from '@/components/AceFigur';
+import FokusTimer from '@/components/FokusTimer';
+import { TECHNIKEN } from '@/lib/techniken';
+
+const SCHNELL = [
+  ['Stoff von heute', 'Lass uns den Stoff von heute durchgehen. Frag mich ab, immer nur eine Frage.'],
+  ['Erklär-Check', 'Ich erkläre dir jetzt ein Thema von heute in eigenen Worten. Sag mir danach ehrlich, wo meine Lücken sind.'],
+  ['Anschaulicher erklären', 'Das habe ich noch nicht richtig verstanden. Kannst du es mir von Grund auf und anschaulicher erklären?'],
+  ['Rechenaufgabe', 'Ich habe eine Rechenaufgabe. Ich versuche sie zuerst selbst, hilf mir nur mit kleinen Hinweisen, bis ich den Weg selbst erklären kann.'],
+  ['Text-Feedback', 'Ich habe einen Text geschrieben. Gib mir ehrliches Feedback, was für eine bessere Note fehlt, aber schreib ihn nicht für mich um.'],
+  ['Vokabeln abfragen', 'Frag mich meine Vokabeln ab.', true],
+  ['Sprechtraining', 'Lass uns meine Vokabeln als Sprechtraining üben: Ich antworte laut in der Fremdsprache.', true],
+  ['Merktechnik finden', 'Ich muss mir etwas merken. Frag mich, was es ist, und such mit mir die passende Merktechnik.'],
+  ['Hausaufgaben-Check', 'Lass uns meine Hausaufgaben checken.'],
+  ['Prüfungstraining', 'Prüfungstraining starten.'],
+  ['Prüfungsplan', 'Hilf mir, mich auf meine nächste Prüfung vorzubereiten. Mach mit mir einen Plan bis zum Termin und fang gleich mit dem ersten Stück an.'],
+  ['Aufgabenreise', 'Plane mit mir eine Aufgabenreise für heute.'],
+  ['Fit für morgen', 'Bereite mich auf den nächsten Schultag vor.']
+];
+
+const kurz = (iso) => { const [, m, t] = iso.split('-'); return `${Number(t)}.${Number(m)}.`; };
+const plus1 = (iso) => { const [y, m, t] = iso.split('-').map(Number); const x = new Date(Date.UTC(y, m - 1, t + 1)); return x.toISOString().slice(0, 10); };
+
+function verkleinern(datei) {
+  return new Promise((ok) => {
+    const img = new Image();
+    img.onload = () => {
+      const k = Math.min(1, 1600 / Math.max(img.width, img.height));
+      const c = document.createElement('canvas');
+      c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      ok(c.toDataURL('image/jpeg', 0.82).split(',')[1]);
+      URL.revokeObjectURL(img.src);
+    };
+    img.onerror = () => ok(null);
+    img.src = URL.createObjectURL(datei);
+  });
+}
+
+export default function Lernen() {
+  const [d, setD] = useState(null);
+  const [tab, setTab] = useState('heute');
+  const [auftrag, setAuftrag] = useState(null);
+  const [fehler, setFehler] = useState('');
+  const laden = useCallback(() => api('/api/lernen/heute').then(setD).catch((e) => { if (e.status === 401) location.href = '/kind'; else setFehler(e.message); }), []);
+  useEffect(() => { laden(); }, [laden]);
+  async function abmelden() { await api('/api/abmelden', {}); location.href = '/kind'; }
+
+  return (
+    <>
+      <header className="kopf">
+        <div className="kopf-in"><span className="marke">Ace {d && <small>mit {d.name}</small>}</span><button className="rand" style={{ color: 'inherit', borderColor: 'currentColor', minHeight: 36, padding: '4px 12px' }} onClick={abmelden}>Abmelden</button></div>
+        <nav className="tabs">
+          <button className={tab === 'heute' ? 'an' : ''} onClick={() => setTab('heute')}>Heute</button>
+          <button className={tab === 'vok' ? 'an' : ''} onClick={() => setTab('vok')}>Vokabeln{d?.faellig ? ` (${d.faellig})` : ''}</button>
+          <button className={tab === 'tech' ? 'an' : ''} onClick={() => setTab('tech')}>Techniken</button>
+        </nav>
+      </header>
+      <main className="haupt">
+        {fehler && <p className="fehler">{fehler}</p>}
+        {!d ? <p className="status">Lädt …</p> : tab === 'heute' ? <Heute d={d} neuLaden={laden} auftrag={auftrag} auftragErledigt={() => setAuftrag(null)} /> : tab === 'vok' ? <Vokabeln neuLaden={laden} /> : <Techniken los={(t) => { setAuftrag(t); setTab('heute'); }} />}
+      </main>
+    </>
+  );
+}
+
+function Heute({ d, neuLaden, auftrag, auftragErledigt }) {
+  const [analyse, setAnalyse] = useState(d.lerntag.analyse);
+  const [erledigt, setErledigt] = useState(d.lerntag.erledigt || {});
+  const [chat, setChat] = useState(d.lerntag.chat || []);
+  const [abschluss, setAbschluss] = useState(d.lerntag.abschluss);
+  const [fotos, setFotos] = useState([]);
+  const [fotoStatus, setFotoStatus] = useState('');
+  const [text, setText] = useState('');
+  const [beschaeftigt, setBeschaeftigt] = useState(false);
+  const [chatStatus, setChatStatus] = useState('');
+  const [vorlesen, setVorlesen] = useState(false);
+  const [spricht, setSpricht] = useState(false);
+  const [hoert, setHoert] = useState(false);
+  const [importiert, setImportiert] = useState('');
+  const [matStatus, setMatStatus] = useState('');
+  async function materialHoch(dateien) {
+    const fs = [...dateien].slice(0, 4); if (!fs.length) return;
+    setMatStatus('Ace liest dein Material …');
+    try {
+      const bilder = (await Promise.all(fs.map(verkleinern))).filter(Boolean);
+      const r = await api('/api/lernen/material', { bilder });
+      setMatStatus(`Gelesen: ${r.titel}`);
+      senden(`Ich habe dir Material hochgeladen: ${r.titel}.`);
+    } catch (e) { setMatStatus(e.message); }
+  }
+  const chatRef = useRef(null);
+  const erkennung = useRef(null);
+  const kannSprechen = typeof window !== 'undefined' && !!(window.SpeechRecognition || window.webkitSpeechRecognition);
+  const kannVorlesen = typeof window !== 'undefined' && 'speechSynthesis' in window;
+
+  useEffect(() => { if (chatRef.current) chatRef.current.scrollTop = chatRef.current.scrollHeight; }, [chat, abschluss]);
+  useEffect(() => {
+    if (!auftrag) return;
+    auftragErledigt();
+    setTimeout(() => { chatRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }); senden(auftrag); }, 50);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [auftrag]);
+
+  function sag(t) {
+    if (!vorlesen || !kannVorlesen) return;
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(t);
+    u.lang = 'de-DE';
+    const stimme = speechSynthesis.getVoices().find((v) => v.lang?.startsWith('de'));
+    if (stimme) u.voice = stimme;
+    u.onstart = () => setSpricht(true); u.onend = u.onerror = () => setSpricht(false);
+    speechSynthesis.speak(u);
+  }
+
+  async function auswerten() {
+    setFotoStatus('Ace liest dein Heft …');
+    try {
+      const bilder = (await Promise.all(fotos.map(verkleinern))).filter(Boolean);
+      const r = await api('/api/lernen/analyse', { bilder });
+      setAnalyse(r.analyse); setErledigt({}); setFotoStatus('Fertig! Jetzt mit Ace weitermachen.');
+      if (!chat.length) senden('Ich habe meine Fotos hochgeladen. Lass uns anfangen.');
+    } catch (e) { setFotoStatus(e.message); }
+  }
+
+  async function senden(eingabe, vokabelModus) {
+    const t = (eingabe ?? text).trim();
+    if (!t || beschaeftigt) return;
+    if (eingabe === undefined) setText('');
+    setBeschaeftigt(true); setChatStatus('');
+    setChat((c) => [...c, { role: 'user', content: t }, { role: 'assistant', content: '…' }]);
+    try {
+      const r = await fetch('/api/lernen/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text: t, vokabelModus: !!vokabelModus }) });
+      if (r.status === 401) { location.href = '/kind'; return; }
+      if (!r.ok || !r.body) throw new Error((await r.json().catch(() => ({}))).fehler || 'Ace ist gerade nicht erreichbar.');
+      const leser = r.body.getReader(); const dec = new TextDecoder(); let antwort = '';
+      for (;;) {
+        const { done, value } = await leser.read(); if (done) break;
+        antwort += dec.decode(value, { stream: true });
+        setChat((c) => [...c.slice(0, -1), { role: 'assistant', content: antwort }]);
+      }
+      sag(antwort);
+    } catch (e) {
+      setChat((c) => c.slice(0, -2)); setChatStatus(e.message);
+    }
+    setBeschaeftigt(false);
+  }
+
+  function mikro() {
+    if (hoert) { erkennung.current?.stop(); return; }
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    const r = new SR(); r.lang = 'de-DE'; r.interimResults = false; r.continuous = false;
+    r.onresult = (e) => setText((t) => (t + ' ' + Array.from(e.results).map((x) => x[0].transcript).join(' ')).trim());
+    r.onend = () => setHoert(false); r.onerror = () => setHoert(false);
+    erkennung.current = r; setHoert(true); r.start();
+  }
+
+  async function abschliessen() {
+    setChatStatus('Ace fasst zusammen …');
+    try { const r = await api('/api/lernen/abschluss', {}); setAbschluss(r.abschluss); setChatStatus('Gespeichert. Bis morgen!'); sag(r.abschluss.zusammenfassung || ''); }
+    catch (e) { setChatStatus(e.message); }
+  }
+
+  async function haken(i, v) { setErledigt((x) => ({ ...x, [i]: v })); api('/api/lernen/erledigt', { index: i, wert: v }).catch(() => {}); }
+  async function vokabelnUebernehmen(liste) {
+    try { const r = await api('/api/vokabeln', { liste }); setImportiert(`${r.neu} neue Vokabeln übernommen`); neuLaden(); } catch (e) { setImportiert(e.message); }
+  }
+
+  const vk = (analyse?.vokabeln || []).filter((v) => v.wort && v.bedeutung);
+  const morgen = d.naechster.wt;
+  return (
+    <>
+      <div className={`hero${spricht ? ' spricht' : ''}`}>
+        <AceFigur />
+        <div>
+          <div className="blase"><b>Ace</b>{d.heute.frei
+            ? <>Hi {d.name}! Heute ist schulfrei ({d.heute.frei.name}). Wenn du magst, machen wir eine kurze, lockere Runde: Vokabeln oder ein Thema, das noch wackelt. Erholung zählt aber auch.</>
+            : <>Hi {d.name}! Mach zuerst Fotos von deinem Heft und dem Hausaufgabenheft. Dann schauen wir, was heute dran war, üben ein bisschen und machen dich fit für {kurz(d.naechster.tag) === kurz(plus1(d.heute.tag)) ? 'morgen' : d.naechster.wt}.</>}</div>
+          <div className="chips"><span className="chip gelb">Heute, {d.heute.wt}</span>{d.heute.frei ? <span className="chip">{d.heute.frei.name}{d.heute.frei.bis ? ` bis ${kurz(d.heute.frei.bis)}` : ''}</span> : (d.heute.faecher.length ? d.heute.faecher : ['kein Stundenplan']).map((f, i) => <span key={i} className="chip">{f}</span>)}</div>
+          {!d.heute.frei && d.ferien && d.ferienInTagen <= 21 && <div className="chips"><span className="chip" style={{ background: 'var(--blue)', color: 'var(--blueInk)' }}>{d.ferien.name} {d.ferienInTagen === 1 ? 'ab morgen' : `in ${d.ferienInTagen} Tagen`}</span></div>}
+          {(d.pruefungen || []).length > 0 && <div className="chips">{d.pruefungen.map((x, i) => <span key={i} className="chip" style={{ background: 'var(--red)', color: '#fff' }}>{x.fach} {x.art || 'Prüfung'} {x.inTagen === 0 ? 'heute' : x.inTagen === 1 ? 'morgen' : `in ${x.inTagen} Tagen`}</span>)}</div>}
+          <div className="chips"><span className="chip gelb">Nächster Schultag: {morgen}, {kurz(d.naechster.tag)}</span>{(d.naechster.faecher.length ? d.naechster.faecher : ['kein Stundenplan']).map((f, i) => <span key={i} className="chip">{f}</span>)}</div>
+        </div>
+      </div>
+
+      <div className="karte">
+        <h2><span className="nr">1</span>Heftfotos von heute</h2>
+        <p className="hinweis">Alle Hefteinträge von heute und die Seite im Hausaufgabenheft, bis zu 6 Fotos. Die Fotos werden nur ausgewertet, nicht gespeichert.</p>
+        <label className="ablage">Fotos aufnehmen oder auswählen<input type="file" accept="image/*" multiple onChange={(e) => { setFotos([...e.target.files].slice(0, 6)); setFotoStatus(''); }} /></label>
+        <div className="vorschau">{fotos.map((f, i) => <img key={i} src={URL.createObjectURL(f)} alt={`Foto ${i + 1}`} />)}</div>
+        <div className="zeile"><button disabled={!fotos.length || fotoStatus === 'Ace liest dein Heft …'} onClick={auswerten}>Fotos auswerten</button><span className="status">{fotoStatus}</span></div>
+        {analyse && (
+          <>
+            {(analyse.faecher || []).map((f, i) => (
+              <div className="fach" key={i}><h3>{f.fach}: {f.thema}</h3><ul>{(f.kernpunkte || []).map((k, j) => <li key={j}>{k}</li>)}{(f.offen || []).map((k, j) => <li key={'o' + j} className="offen">{k}</li>)}</ul></div>
+            ))}
+            {(analyse.hausaufgaben || []).length > 0 && (
+              <><h3>Hausaufgaben</h3><div className="ha">{analyse.hausaufgaben.map((h, i) => (
+                <label key={i}><input type="checkbox" checked={!!erledigt[i]} onChange={(e) => haken(i, e.target.checked)} /><span><b>{h.fach}</b> {h.aufgabe}{h.bis ? <span className="klein"> bis {h.bis}</span> : null}</span></label>
+              ))}</div></>
+            )}
+            {vk.length > 0 && <div className="zeile" style={{ marginTop: 12 }}><button className="rand" disabled={!!importiert} onClick={() => vokabelnUebernehmen(vk)}>{importiert || `${vk.length} Vokabeln in den Karteikasten`}</button></div>}
+            {(analyse.unleserlich || []).filter(Boolean).length > 0 && <p className="klein">Nicht sicher lesbar: {analyse.unleserlich.filter(Boolean).join('; ')}</p>}
+          </>
+        )}
+      </div>
+
+      <FokusTimer />
+
+      <div className="karte">
+        <h2><span className="nr">2</span>Mit Ace lernen</h2>
+        <p className="hinweis">Tipp auf einen Schritt oder schreib bzw. sprich einfach los.</p>
+        <div className="schnell">{SCHNELL.map(([l, t, v]) => <button key={l} className="gelb" disabled={beschaeftigt} onClick={() => senden(t, v)}>{l}</button>)}</div>
+        <div className="chat" ref={chatRef} aria-live="polite">
+          {chat.map((m, i) => <div key={i} className={`nachricht ${m.role === 'user' ? 'kind-n' : 'ace-n'}`}>{m.content}</div>)}
+          {abschluss && <div className="nachricht ace-n"><b>Heute geschafft</b>{'\n'}{abschluss.zusammenfassung}{'\n\n'}Gut lief: {abschluss.gut}{'\n'}Noch üben: {abschluss.ueben}</div>}
+        </div>
+        <div className="senden">
+          <textarea value={text} placeholder="Deine Antwort …" onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); senden(); } }} />
+          {kannSprechen && <button className={`mikro${hoert ? ' an' : ''}`} onClick={mikro} aria-label={hoert ? 'Zuhören beenden' : 'Sprechen'}>{hoert ? 'Stopp' : 'Mikro'}</button>}
+          <button disabled={beschaeftigt} onClick={() => senden()}>Senden</button>
+        </div>
+        <div className="zeile" style={{ marginTop: 10 }}>
+          {kannVorlesen && <button className="rand" onClick={() => { if (vorlesen) speechSynthesis.cancel(); setVorlesen(!vorlesen); }}>Vorlesen: {vorlesen ? 'an' : 'aus'}</button>}
+          <label className="btn rand" style={{ display: 'inline-flex', alignItems: 'center', border: '2px solid var(--blue)', color: 'var(--blue)', background: 'transparent', borderRadius: 12, padding: '8px 14px', fontWeight: 800, cursor: 'pointer', minHeight: 44 }}>Material-Foto<input type="file" accept="image/*" multiple hidden onChange={(e) => { materialHoch(e.target.files); e.target.value = ''; }} /></label>
+          <button className="rand" disabled={chat.length < 2 || beschaeftigt} onClick={abschliessen}>Sitzung abschließen</button>
+          <span className="status">{chatStatus || matStatus}</span>
+        </div>
+      </div>
+    </>
+  );
+}
+
+function Vokabeln({ neuLaden }) {
+  const [liste, setListe] = useState(null);
+  const [heute, setHeute] = useState('');
+  const [fach, setFach] = useState('');
+  const [richtung, setRichtung] = useState(0);
+  const [offen, setOffen] = useState(false);
+  const [neu, setNeu] = useState({ fach: '', wort: '', bedeutung: '' });
+  const [fehler, setFehler] = useState('');
+  const [merkStatus, setMerkStatus] = useState('');
+  const [eigene, setEigene] = useState(null);
+  const laden = useCallback(() => api('/api/vokabeln').then((r) => { setListe(r.vokabeln); setHeute(r.heute); }).catch((e) => setFehler(e.message)), []);
+  useEffect(() => { laden(); }, [laden]);
+  if (!liste) return <p className="status">{fehler || 'Lädt …'}</p>;
+
+  const faecher = [...new Set(liste.map((v) => v.fach).filter(Boolean))].sort();
+  const faellig = liste.filter((v) => v.faellig <= heute && (!fach || v.fach === fach));
+  const karte = faellig[0];
+
+  async function bewerten(gewusst) {
+    const r = await api('/api/vokabeln/bewerten', { id: karte.id, gewusst });
+    setListe((l) => { const rest = l.filter((v) => v.id !== karte.id); const v = { ...karte, ...r }; return gewusst ? [...rest, v] : [...rest, v]; });
+    setOffen(false); setEigene(null); setMerkStatus(''); if (gewusst) neuLaden();
+  }
+  async function merkhilfe(text) {
+    setMerkStatus(text === undefined ? 'Ace überlegt …' : '');
+    try {
+      const r = await api('/api/vokabeln/merkhilfe', text === undefined ? { id: karte.id } : { id: karte.id, text });
+      setListe((l) => l.map((v) => (v.id === karte.id ? { ...v, merkhilfe: r.merkhilfe } : v))); setMerkStatus(''); setEigene(null);
+    } catch (e) { setMerkStatus(e.message); }
+  }
+  async function hinzufuegen(e) {
+    e.preventDefault(); if (!neu.wort.trim() || !neu.bedeutung.trim()) return;
+    await api('/api/vokabeln', { liste: [neu] }); setNeu({ ...neu, wort: '', bedeutung: '' }); laden(); neuLaden();
+  }
+  async function loeschen(id) { await api(`/api/vokabeln?id=${id}`, null, 'DELETE'); setListe((l) => l.filter((v) => v.id !== id)); neuLaden(); }
+
+  return (
+    <>
+      <div className="karte">
+        <h2>Karteikasten</h2>
+        <p className="hinweis">Gewusste Wörter kommen erst nach 1, 2, 4, 7 und 14 Tagen wieder. Nicht gewusste gleich nochmal.</p>
+        <div className="zeile" style={{ marginBottom: 12 }}>
+          <select value={fach} onChange={(e) => { setFach(e.target.value); setOffen(false); }} style={{ maxWidth: 200 }}><option value="">Alle Fächer</option>{faecher.map((f) => <option key={f}>{f}</option>)}</select>
+          <button className="rand" onClick={() => { setRichtung(1 - richtung); setOffen(false); }}>{richtung ? 'Deutsch → Fremdsprache' : 'Fremdsprache → Deutsch'}</button>
+        </div>
+        <div className="vkarte">
+          <div className="klein">{faellig.length ? `${faellig.length} fällig` : ''}</div>
+          <div className="vwort">{karte ? (richtung ? karte.bedeutung : karte.wort) : 'Alles gelernt für heute!'}</div>
+          <div className="vantwort">{karte && offen ? (richtung ? karte.wort : karte.bedeutung) : ''}</div>
+          {karte && offen && (
+            <div className="merk">
+              {karte.merkhilfe ? <><b>Merkhilfe:</b> {karte.merkhilfe}</> : <span className="klein">Noch keine Merkhilfe. Am besten wirkt ein Bild, das du dir selbst ausdenkst.</span>}
+              {eigene !== null ? (
+                <div className="zeile" style={{ marginTop: 8 }}><input value={eigene} onChange={(e) => setEigene(e.target.value)} placeholder="Dein Bild oder Merksatz" /><button onClick={() => merkhilfe(eigene)}>Speichern</button></div>
+              ) : (
+                <div className="zeile" style={{ marginTop: 8 }}><button className="rand" onClick={() => setEigene(karte.merkhilfe || '')}>Eigene Merkhilfe</button><button className="rand" onClick={() => merkhilfe()}>Ace fragen</button></div>
+              )}
+              {merkStatus && <p className="klein" style={{ margin: '6px 0 0' }}>{merkStatus}</p>}
+            </div>
+          )}
+          {karte && <div className="kaesten">{[1, 2, 3, 4, 5].map((i) => <span key={i} className={karte.kasten >= i ? 'voll' : ''} />)}</div>}
+          {karte && <div className="zeile" style={{ justifyContent: 'center', marginTop: 16 }}>
+            {!offen ? <button onClick={() => setOffen(true)}>Aufdecken</button> : <><button className="rot" onClick={() => bewerten(false)}>Nochmal</button><button onClick={() => bewerten(true)}>Gewusst</button></>}
+          </div>}
+        </div>
+      </div>
+      <form className="karte" onSubmit={hinzufuegen}>
+        <h2>Neue Vokabel</h2>
+        <div className="raster">
+          <div><label htmlFor="nf">Fach</label><input id="nf" value={neu.fach} placeholder="Englisch" onChange={(e) => setNeu({ ...neu, fach: e.target.value })} /></div>
+          <div><label htmlFor="nw">Wort</label><input id="nw" value={neu.wort} placeholder="to borrow" onChange={(e) => setNeu({ ...neu, wort: e.target.value })} /></div>
+          <div><label htmlFor="nb">Bedeutung</label><input id="nb" value={neu.bedeutung} placeholder="ausleihen" onChange={(e) => setNeu({ ...neu, bedeutung: e.target.value })} /></div>
+        </div>
+        <div className="zeile" style={{ marginTop: 10 }}><button>Hinzufügen</button></div>
+      </form>
+      <div className="karte">
+        <h2>Alle Vokabeln <span className="chip">{liste.length}</span></h2>
+        <div className="scroll"><table className="liste"><thead><tr><th>Fach</th><th>Wort</th><th>Bedeutung</th><th>Kasten</th><th></th></tr></thead><tbody>
+          {liste.length === 0 ? <tr><td colSpan={5} className="klein">Noch keine Vokabeln. Füge welche hinzu oder übernimm sie aus den Heftfotos.</td></tr> :
+            liste.map((v) => <tr key={v.id}><td>{v.fach}</td><td>{v.wort}</td><td>{v.bedeutung}</td><td>{v.kasten}</td><td><button className="x" onClick={() => loeschen(v.id)} aria-label="Löschen">✕</button></td></tr>)}
+        </tbody></table></div>
+      </div>
+    </>
+  );
+}
+
+function Techniken({ los }) {
+  return (
+    <>
+      <div className="karte"><h2>Wie lerne ich am besten?</h2><p className="hinweis" style={{ margin: 0 }}>Gute Lerner haben einen Werkzeugkasten. Probier jede Technik mit Ace aus und finde heraus, welche zu dir passt.</p><p className="klein" style={{ margin: '6px 0 0' }}>Lern- und Gedächtnismethodik nach The Brain Academy.</p></div>
+      <div className="technik">
+        {TECHNIKEN.map((t) => (
+          <div className="karte" key={t.id}>
+            <h2 style={{ fontSize: 18 }}>{t.titel}</h2>
+            <span className="chip gelb" style={{ alignSelf: 'flex-start' }}>{t.wofuer}</span>
+            <p>{t.kurz}</p>
+            {t.auftrag && <button className="rand" onClick={() => los(t.auftrag)}>Mit Ace ausprobieren</button>}
+          </div>
+        ))}
+      </div>
+    </>
+  );
+}
