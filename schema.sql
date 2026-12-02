@@ -78,3 +78,6 @@ create table if not exists app_einstellungen (
   schluessel text primary key,
   wert text not null
 );
+
+-- Version 6: tägliches Eltern-Update
+alter table familien add column if not exists tagesupdate_mail boolean not null default true;

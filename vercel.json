@@ -1,4 +1,15 @@
 {
-  "regions": ["fra1"],
-  "crons": [{ "path": "/api/cron/wochenbericht", "schedule": "0 16 * * 0" }]
+  "regions": [
+    "fra1"
+  ],
+  "crons": [
+    {
+      "path": "/api/cron/wochenbericht",
+      "schedule": "0 16 * * 0"
+    },
+    {
+      "path": "/api/cron/tagesupdate",
+      "schedule": "0 18 * * *"
+    }
+  ]
 }

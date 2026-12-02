@@ -212,7 +212,7 @@ function Heute({ d, neuLaden, auftrag, auftragErledigt }) {
 
       <div className="karte">
         <h2><span className="nr">2</span>Mit Ace lernen</h2>
-        <p className="hinweis">Tipp auf einen Schritt oder schreib bzw. sprich einfach los.</p>
+        <p className="hinweis">Tipp auf einen Schritt oder schreib bzw. sprich einfach los. Deine Eltern können sehen, woran du mit Ace arbeitest.</p>
         <div className="schnell">{SCHNELL.map(([l, t, v]) => <button key={l} className="gelb" disabled={beschaeftigt} onClick={() => senden(t, v)}>{l}</button>)}</div>
         <div className="chat" ref={chatRef} aria-live="polite">
           {chat.map((m, i) => <div key={i} className={`nachricht ${m.role === 'user' ? 'kind-n' : 'ace-n'}`}>{m.content}</div>)}

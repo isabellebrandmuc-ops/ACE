@@ -2,6 +2,7 @@
 import { useEffect, useState, useCallback } from 'react';
 import Link from 'next/link';
 import { api } from '@/lib/api';
+import TagAnsicht from '@/components/TagAnsicht';
 import { LAENDER, landCode, FERIEN, feiertage } from '@/lib/kalender';
 
 const TAGE = ['Mo', 'Di', 'Mi', 'Do', 'Fr'];
@@ -26,8 +27,12 @@ export default function ElternKonto() {
   const [neuName, setNeuName] = useState('');
   const [fehler, setFehler] = useState('');
   const [mail, setMail] = useState(null);
-  useEffect(() => { api('/api/eltern/einstellungen').then((r) => setMail(r.wochenbericht_mail)).catch(() => {}); }, []);
-  async function mailUmschalten(v) { setMail(v); await api('/api/eltern/einstellungen', { wochenbericht_mail: v }).catch(() => setMail(!v)); }
+  const [ansicht, setAnsicht] = useState('heute');
+  useEffect(() => { api('/api/eltern/einstellungen').then((r) => setMail({ woche: r.wochenbericht_mail, tag: r.tagesupdate_mail })).catch(() => {}); }, []);
+  async function mailUmschalten(feld, v) {
+    const alt = mail; setMail({ ...mail, [feld]: v });
+    await api('/api/eltern/einstellungen', feld === 'woche' ? { wochenbericht_mail: v } : { tagesupdate_mail: v }).catch(() => setMail(alt));
+  }
 
   const laden = useCallback(async (waehle) => {
     try {
@@ -57,17 +62,29 @@ export default function ElternKonto() {
             <div className="kinder">
               {kinder.map((k) => <button key={k.id} className={k.id === aktiv ? 'an' : 'rand'} onClick={() => setAktiv(k.id)}>{k.name}</button>)}
             </div>
-            <form className="karte" onSubmit={anlegen}>
+            {(!kinder.length || ansicht === 'einrichten') && <form className="karte" onSubmit={anlegen}>
               <h2>{kinder.length ? 'Weiteres Kind hinzufügen' : 'Erstes Kind hinzufügen'}</h2>
               <div className="zeile"><input placeholder="Vorname" value={neuName} onChange={(e) => setNeuName(e.target.value)} style={{ maxWidth: 260 }} /><button>Hinzufügen</button></div>
-            </form>
-            {mail !== null && kinder.length > 0 && (
-              <label className="karte ha" style={{ display: 'block' }}><span style={{ display: 'flex', gap: 10, alignItems: 'flex-start' }}>
-                <input type="checkbox" checked={mail} onChange={(e) => mailUmschalten(e.target.checked)} style={{ width: 22, height: 22, flex: 'none' }} />
-                <span><b>Wochenbericht per E-Mail</b><br /><span className="klein">Jeden Sonntagabend eine Zusammenfassung pro Kind: Fächer, Fortschritte, Baustellen, anstehende Prüfungen und Tipps.</span></span>
-              </span></label>
+            </form>}
+            {kind && (
+              <div className="kinder" style={{ marginBottom: 12 }}>
+                <button className={ansicht === 'heute' ? 'an' : 'rand'} onClick={() => setAnsicht('heute')}>Was {kind.name} lernt</button>
+                <button className={ansicht === 'einrichten' ? 'an' : 'rand'} onClick={() => setAnsicht('einrichten')}>Einrichten und Berichte</button>
+              </div>
             )}
-            {kind && <KindBearbeiten key={kind.id} kind={kind} neuLaden={() => laden()} weg={() => { setAktiv(null); laden(); }} />}
+            {kind && ansicht === 'heute' && <TagAnsicht key={kind.id} kind={kind} />}
+            {kind && ansicht === 'einrichten' && mail !== null && (
+              <div className="karte">
+                <h2>E-Mails an dich</h2>
+                {[['tag', 'Tägliches Update', 'Jeden Abend um 19 Uhr: Fächer, Hausaufgaben, Zusammenfassung und anstehende Prüfungen.'], ['woche', 'Wochenbericht', 'Jeden Sonntagabend: Fortschritte, Baustellen und Tipps für die nächste Woche.']].map(([f, t, h]) => (
+                  <label key={f} className="ha" style={{ display: 'block' }}><span style={{ display: 'flex', gap: 10, alignItems: 'flex-start' }}>
+                    <input type="checkbox" checked={!!mail[f]} onChange={(e) => mailUmschalten(f, e.target.checked)} style={{ width: 22, height: 22, flex: 'none' }} />
+                    <span><b>{t}</b><br /><span className="klein">{h}</span></span>
+                  </span></label>
+                ))}
+              </div>
+            )}
+            {kind && ansicht === 'einrichten' && <KindBearbeiten key={kind.id} kind={kind} neuLaden={() => laden()} weg={() => { setAktiv(null); laden(); }} />}
           </>
         )}
       </main>
