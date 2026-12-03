@@ -3,7 +3,7 @@ import { json, fehler } from '@/lib/auth';
 import { eigeneFamilie, kindVonFamilie, aktuellesKind } from '@/lib/zugriff';
 import { verbrauche } from '@/lib/limit';
 import { anhangBloecke } from '@/lib/anhang';
-import { ki, MODELL, DOKUMENT_PROMPT, textAus, jsonAus } from '@/lib/ai';
+import { ki, MODELL, DOKUMENT_PROMPT, textAus, jsonAlle } from '@/lib/ai';
 import { faecherVon } from '@/lib/dokumente';
 
 export const maxDuration = 60;
@@ -50,8 +50,12 @@ export async function POST(req) {
   const bloecke = await anhangBloecke(body, w.fid, 8);
   if (!bloecke.length) return fehler('Keine Fotos oder PDFs erhalten.');
   try {
-    const msg = await ki().messages.create({ model: MODELL(), max_tokens: 8000, messages: [{ role: 'user', content: [...bloecke, { type: 'text', text: DOKUMENT_PROMPT(w.k.name, w.k.profil, fach, art) }] }] });
-    const d = jsonAus(textAus(msg));
+    const msg = await ki().messages.create({ model: MODELL(), max_tokens: 6000, messages: [{ role: 'user', content: [...bloecke, { type: 'text', text: DOKUMENT_PROMPT(w.k.name, w.k.profil, fach, art) }] }] });
+    const text = textAus(msg);
+    const [kopf, ...rest] = text.split('===INHALT===');
+    const meta = jsonAlle(kopf)[0] || {};
+    const d = { ...meta, inhalt: (rest.length ? rest.join('\n') : (meta.inhalt || kopf)).trim() };
+    if (d.inhalt.length < 20) throw new Error('Leere Antwort: ' + text.slice(0, 200));
     const [r] = await db()`insert into dokumente (kind_id, fach, art, titel, zusammenfassung, inhalt, von)
       values (${w.k.id}, ${fach || String(d.fach || '').slice(0, 40)}, ${art}, ${String(body.titel || d.titel || art).slice(0, 120)}, ${String(d.zusammenfassung || '').slice(0, 400)}, ${String(d.inhalt || '').slice(0, 30000)}, ${w.von})
       returning id, fach, art, titel, zusammenfassung, von, erstellt_am`;
