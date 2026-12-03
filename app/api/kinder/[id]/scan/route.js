@@ -2,7 +2,7 @@ import { anhangBloecke } from '@/lib/anhang';
 import { json, fehler } from '@/lib/auth';
 import { eigeneFamilie, kindVonFamilie } from '@/lib/zugriff';
 import { verbrauche } from '@/lib/limit';
-import { ki, MODELL, INHALT_PROMPT, ZEUGNIS_PROMPT, textAus, jsonAus } from '@/lib/ai';
+import { ki, MODELL, INHALT_PROMPT, ZEUGNIS_PROMPT, textAus, jsonAlle } from '@/lib/ai';
 
 export const maxDuration = 60;
 
@@ -19,9 +19,16 @@ export async function POST(req, { params }) {
   const bloecke = await anhangBloecke(body, fid, 6);
   if (!bloecke.length) return fehler('Keine Fotos oder PDFs erhalten.');
   try {
-    const msg = await ki().messages.create({ model: MODELL(), max_tokens: 4000, messages: [{ role: 'user', content: [
+    const msg = await ki().messages.create({ model: MODELL(), max_tokens: 8000, messages: [{ role: 'user', content: [
       ...bloecke,
       { type: 'text', text: art === 'zeugnis' ? ZEUGNIS_PROMPT : INHALT_PROMPT }] }] });
-    return json({ ergebnis: jsonAus(textAus(msg)) });
+    const alle = jsonAlle(textAus(msg));
+    if (!alle.length) throw new Error('Keine JSON-Antwort: ' + textAus(msg).slice(0, 200));
+    if (art === 'zeugnis') {
+      const zeugnisse = alle.flatMap((o) => (Array.isArray(o.zeugnisse) ? o.zeugnisse : [o])).filter((z) => z && z.noten && Object.keys(z.noten).length);
+      return json({ ergebnis: { zeugnisse } });
+    }
+    const kapitel = alle.flatMap((o) => (Array.isArray(o.kapitel) ? o.kapitel : []));
+    return json({ ergebnis: { fach: alle.find((o) => o.fach)?.fach || '', titel: alle.find((o) => o.titel)?.titel || '', kapitel } });
   } catch (e) { console.error(e); return fehler('Das Foto konnte nicht gelesen werden. Bitte nochmal versuchen.', 502); }
 }

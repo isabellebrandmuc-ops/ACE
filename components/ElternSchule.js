@@ -46,10 +46,12 @@ export function SchulKarte({ kindId, p, speichereFeld }) {
     setMeldung({ art: 'laeuft', text: 'Ace liest das Zeugnis … das dauert bis zu einer Minute.' });
     try {
       const r = await scannen(kindId, 'zeugnis', dateien, setMeldung);
-      const noten = r.noten || {};
-      if (!Object.keys(noten).length) { setMeldung({ art: 'fehler', text: 'Ace konnte keine Noten erkennen. Bitte ein schärferes Foto versuchen oder von Hand eintragen.' }); return; }
-      const z = { jahr: r.jahr || 'ohne Jahr', art: r.art || 'Zeugnis', bemerkung: r.bemerkung || '', noten };
-      await setze('zeugnisse', [...zeugnisse, z].sort((a, b) => String(b.jahr).localeCompare(String(a.jahr))), `Gespeichert: ${z.art} ${z.jahr} mit ${Object.keys(noten).length} Fächern. Bitte kurz in der Tabelle prüfen – mit ✕ entfernst du es wieder.`);
+      const neue = (r.zeugnisse || (r.noten ? [r] : [])).filter((z) => z.noten && Object.keys(z.noten).length)
+        .map((z) => ({ jahr: z.jahr || 'ohne Jahr', art: z.art || 'Zeugnis', bemerkung: z.bemerkung || '', noten: z.noten }));
+      if (!neue.length) { setMeldung({ art: 'fehler', text: 'Ace konnte keine Noten erkennen. Bitte ein schärferes Foto versuchen oder von Hand eintragen.' }); return; }
+      await setze('zeugnisse', [...zeugnisse, ...neue].sort((a, b) => String(b.jahr).localeCompare(String(a.jahr))),
+        neue.length === 1 ? `Gespeichert: ${neue[0].art} ${neue[0].jahr} mit ${Object.keys(neue[0].noten).length} Fächern. Bitte kurz in der Tabelle prüfen – mit ✕ entfernst du es wieder.`
+          : `Gespeichert: ${neue.length} Zeugnisse (${neue.map((z) => z.jahr).join(', ')}). Bitte kurz in der Tabelle prüfen – mit ✕ entfernst du einzelne wieder.`);
     } catch (e) { setMeldung({ art: 'fehler', text: e.message }); }
   }
   async function uebernehmen() {
