@@ -16,7 +16,7 @@ export async function POST(req, { params }) {
   if (zuViel) return fehler(zuViel, 429);
   const body = await req.json().catch(() => ({}));
   const art = body.art;
-  const bloecke = anhangBloecke(body, 6);
+  const bloecke = await anhangBloecke(body, fid, 6);
   if (!bloecke.length) return fehler('Keine Fotos oder PDFs erhalten.');
   try {
     const msg = await ki().messages.create({ model: MODELL(), max_tokens: 4000, messages: [{ role: 'user', content: [

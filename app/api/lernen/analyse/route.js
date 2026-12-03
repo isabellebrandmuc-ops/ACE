@@ -13,7 +13,7 @@ export async function POST(req) {
   const zuViel = await verbrauche(k.familie_id, 'fotos');
   if (zuViel) return fehler(zuViel, 429);
   const body = await req.json().catch(() => ({}));
-  const bloecke = anhangBloecke(body, 6);
+  const bloecke = await anhangBloecke(body, k.familie_id, 6);
   if (!bloecke.length) return fehler('Keine Fotos oder PDFs erhalten.');
   try {
     const msg = await ki().messages.create({

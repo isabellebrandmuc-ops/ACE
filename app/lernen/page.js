@@ -95,7 +95,9 @@ function Heute({ d, neuLaden, auftrag, auftragErledigt, zuVokabeln }) {
     const fs = [...dateien].slice(0, 4); if (!fs.length) return;
     setMatStatus('Ace liest dein Material …');
     try {
-      const r = await api('/api/lernen/material', await dateienVorbereiten(fs, { maxDateien: 4 }));
+      const inhalt = await dateienVorbereiten(fs, { maxDateien: 4, fortschritt: setMatStatus });
+      setMatStatus('Ace liest dein Material …');
+      const r = await api('/api/lernen/material', inhalt);
       setMatStatus(`Gelesen: ${r.titel}`);
       senden(`Ich habe dir Material hochgeladen: ${r.titel}.`);
     } catch (e) { setMatStatus(e.message); }
@@ -127,7 +129,9 @@ function Heute({ d, neuLaden, auftrag, auftragErledigt, zuVokabeln }) {
   async function auswerten() {
     setFotoStatus('Ace liest dein Heft …');
     try {
-      const r = await api('/api/lernen/analyse', await dateienVorbereiten(fotos));
+      const inhalt = await dateienVorbereiten(fotos, { fortschritt: setFotoStatus });
+      setFotoStatus('Ace liest dein Heft …');
+      const r = await api('/api/lernen/analyse', inhalt);
       setAnalyse(r.analyse); setErledigt({}); setFotoStatus('Fertig! Jetzt mit Ace weitermachen.'); neuLaden();
       if (!chat.length) senden('Ich habe meine Fotos hochgeladen. Lass uns anfangen.');
     } catch (e) { setFotoStatus(e.message); }
@@ -225,7 +229,7 @@ function Heute({ d, neuLaden, auftrag, auftragErledigt, zuVokabeln }) {
         <p className="hinweis">Alle Hefteinträge von heute und die Seite im Hausaufgabenheft, bis zu 6 Fotos. Die Fotos werden nur ausgewertet, nicht gespeichert.</p>
         <label className="ablage">Fotos aufnehmen oder auswählen<input type="file" accept={ANNEHMEN} multiple onChange={(e) => { setFotos([...e.target.files].slice(0, 6)); setFotoStatus(''); }} /></label>
         <div className="vorschau">{fotos.map((f, i) => istPdf(f) ? <span key={i} className="pdfchip">PDF: {f.name}</span> : <img key={i} src={URL.createObjectURL(f)} alt={`Foto ${i + 1}`} />)}</div>
-        <div className="zeile"><button disabled={!fotos.length || fotoStatus === 'Ace liest dein Heft …'} onClick={auswerten}>Fotos auswerten</button><span className="status">{fotoStatus}</span></div>
+        <div className="zeile"><button disabled={!fotos.length || fotoStatus === 'Ace liest dein Heft …' || fotoStatus.startsWith('Lade ')} onClick={auswerten}>Fotos auswerten</button><span className="status">{fotoStatus}</span></div>
         {analyse && (
           <>
             {(analyse.faecher || []).map((f, i) => (

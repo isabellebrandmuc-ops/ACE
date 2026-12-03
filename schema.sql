@@ -112,3 +112,13 @@ create index if not exists buecher_kind on buecher(kind_id);
 
 -- v9: eigenes Limit für Eltern-Scans (Zeugnisse, Inhaltsverzeichnisse)
 alter table ki_nutzung add column if not exists scans int not null default 0;
+
+-- v10: große PDFs in Teilen hochladen (werden nach dem Auslesen gelöscht)
+create table if not exists uploads (
+  id uuid not null,
+  familie_id uuid not null references familien(id) on delete cascade,
+  nr int not null,
+  daten text not null,
+  erstellt_am timestamptz not null default now(),
+  primary key (id, nr)
+);

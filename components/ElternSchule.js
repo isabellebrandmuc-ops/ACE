@@ -18,8 +18,10 @@ export function verkleinern(datei, max = 1600) {
     img.src = URL.createObjectURL(datei);
   });
 }
-async function scannen(kindId, art, dateien) {
-  return (await api(`/api/kinder/${kindId}/scan`, { art, ...(await dateienVorbereiten(dateien, { maxBild: 2000 })) })).ergebnis;
+async function scannen(kindId, art, dateien, melde) {
+  const inhalt = await dateienVorbereiten(dateien, { maxBild: 2000, fortschritt: (text) => melde?.({ art: 'laeuft', text }) });
+  melde?.({ art: 'laeuft', text: `Ace liest ${art === 'zeugnis' ? 'das Zeugnis' : 'das Inhaltsverzeichnis'} … das dauert bis zu einer Minute.` });
+  return (await api(`/api/kinder/${kindId}/scan`, { art, ...inhalt })).ergebnis;
 }
 
 /** Gut sichtbare Statusmeldung: läuft, gespeichert oder Fehler. */
@@ -43,7 +45,7 @@ export function SchulKarte({ kindId, p, speichereFeld }) {
     if (!dateien.length) return;
     setMeldung({ art: 'laeuft', text: 'Ace liest das Zeugnis … das dauert bis zu einer Minute.' });
     try {
-      const r = await scannen(kindId, 'zeugnis', dateien);
+      const r = await scannen(kindId, 'zeugnis', dateien, setMeldung);
       const noten = r.noten || {};
       if (!Object.keys(noten).length) { setMeldung({ art: 'fehler', text: 'Ace konnte keine Noten erkennen. Bitte ein schärferes Foto versuchen oder von Hand eintragen.' }); return; }
       const z = { jahr: r.jahr || 'ohne Jahr', art: r.art || 'Zeugnis', bemerkung: r.bemerkung || '', noten };
@@ -119,7 +121,7 @@ export function BuecherKarte({ kindId }) {
     if (!dateien.length) return;
     setMeldung({ art: 'laeuft', text: 'Ace liest das Inhaltsverzeichnis … das dauert bis zu einer Minute.' });
     try {
-      const r = await scannen(kindId, 'inhalt', dateien);
+      const r = await scannen(kindId, 'inhalt', dateien, setMeldung);
       if (!(r.kapitel || []).length) { setMeldung({ art: 'fehler', text: 'Ace konnte keine Kapitel erkennen. Bitte ein schärferes Foto oder die PDF-Seite mit dem Inhaltsverzeichnis versuchen.' }); return; }
       if (direkt) { // ohne offenen Entwurf: gleich speichern
         await api(`/api/kinder/${kindId}/buecher`, { fach: r.fach || 'Fach?', titel: r.titel || '', aktuell: '', kapitel: r.kapitel });
