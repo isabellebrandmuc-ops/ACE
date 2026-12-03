@@ -5,6 +5,7 @@ import AceFigur from '@/components/AceFigur';
 import FokusTimer from '@/components/FokusTimer';
 import { Wochenziel, WoSindWir, Reflexion } from '@/components/Verantwortung';
 import { TECHNIKEN } from '@/lib/techniken';
+import { dateienVorbereiten, istPdf, ANNEHMEN } from '@/lib/dateien';
 
 const SCHNELL = [
   ['Stoff von heute', 'Lass uns den Stoff von heute durchgehen. Frag mich ab, immer nur eine Frage.'],
@@ -94,8 +95,7 @@ function Heute({ d, neuLaden, auftrag, auftragErledigt, zuVokabeln }) {
     const fs = [...dateien].slice(0, 4); if (!fs.length) return;
     setMatStatus('Ace liest dein Material …');
     try {
-      const bilder = (await Promise.all(fs.map(verkleinern))).filter(Boolean);
-      const r = await api('/api/lernen/material', { bilder });
+      const r = await api('/api/lernen/material', await dateienVorbereiten(fs, { maxDateien: 4 }));
       setMatStatus(`Gelesen: ${r.titel}`);
       senden(`Ich habe dir Material hochgeladen: ${r.titel}.`);
     } catch (e) { setMatStatus(e.message); }
@@ -127,8 +127,7 @@ function Heute({ d, neuLaden, auftrag, auftragErledigt, zuVokabeln }) {
   async function auswerten() {
     setFotoStatus('Ace liest dein Heft …');
     try {
-      const bilder = (await Promise.all(fotos.map(verkleinern))).filter(Boolean);
-      const r = await api('/api/lernen/analyse', { bilder });
+      const r = await api('/api/lernen/analyse', await dateienVorbereiten(fotos));
       setAnalyse(r.analyse); setErledigt({}); setFotoStatus('Fertig! Jetzt mit Ace weitermachen.'); neuLaden();
       if (!chat.length) senden('Ich habe meine Fotos hochgeladen. Lass uns anfangen.');
     } catch (e) { setFotoStatus(e.message); }
@@ -224,8 +223,8 @@ function Heute({ d, neuLaden, auftrag, auftragErledigt, zuVokabeln }) {
       <div className="karte" id="fotos-karte">
         <h2><span className="nr">1</span>Heftfotos von heute</h2>
         <p className="hinweis">Alle Hefteinträge von heute und die Seite im Hausaufgabenheft, bis zu 6 Fotos. Die Fotos werden nur ausgewertet, nicht gespeichert.</p>
-        <label className="ablage">Fotos aufnehmen oder auswählen<input type="file" accept="image/*" multiple onChange={(e) => { setFotos([...e.target.files].slice(0, 6)); setFotoStatus(''); }} /></label>
-        <div className="vorschau">{fotos.map((f, i) => <img key={i} src={URL.createObjectURL(f)} alt={`Foto ${i + 1}`} />)}</div>
+        <label className="ablage">Fotos aufnehmen oder auswählen<input type="file" accept={ANNEHMEN} multiple onChange={(e) => { setFotos([...e.target.files].slice(0, 6)); setFotoStatus(''); }} /></label>
+        <div className="vorschau">{fotos.map((f, i) => istPdf(f) ? <span key={i} className="pdfchip">PDF: {f.name}</span> : <img key={i} src={URL.createObjectURL(f)} alt={`Foto ${i + 1}`} />)}</div>
         <div className="zeile"><button disabled={!fotos.length || fotoStatus === 'Ace liest dein Heft …'} onClick={auswerten}>Fotos auswerten</button><span className="status">{fotoStatus}</span></div>
         {analyse && (
           <>
@@ -262,7 +261,7 @@ function Heute({ d, neuLaden, auftrag, auftragErledigt, zuVokabeln }) {
         </div>
         <div className="zeile" style={{ marginTop: 10 }}>
           {kannVorlesen && <button className="rand" onClick={() => { if (vorlesen) speechSynthesis.cancel(); setVorlesen(!vorlesen); }}>Vorlesen: {vorlesen ? 'an' : 'aus'}</button>}
-          <label className="btn rand" style={{ display: 'inline-flex', alignItems: 'center', border: '2px solid var(--blue)', color: 'var(--blue)', background: 'transparent', borderRadius: 12, padding: '8px 14px', fontWeight: 800, cursor: 'pointer', minHeight: 44 }}>Material-Foto<input type="file" accept="image/*" multiple hidden onChange={(e) => { materialHoch(e.target.files); e.target.value = ''; }} /></label>
+          <label className="btn rand" style={{ display: 'inline-flex', alignItems: 'center', border: '2px solid var(--blue)', color: 'var(--blue)', background: 'transparent', borderRadius: 12, padding: '8px 14px', fontWeight: 800, cursor: 'pointer', minHeight: 44 }}>Material-Foto<input type="file" accept={ANNEHMEN} multiple hidden onChange={(e) => { materialHoch(e.target.files); e.target.value = ''; }} /></label>
           <button className="rand" disabled={chat.length < 2 || beschaeftigt || reflektieren} onClick={() => setReflektieren(true)}>Sitzung abschließen</button>
           <span className="status">{chatStatus || matStatus}</span>
         </div>

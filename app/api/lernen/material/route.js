@@ -1,3 +1,4 @@
+import { anhangBloecke } from '@/lib/anhang';
 import { json, fehler } from '@/lib/auth';
 import { aktuellesKind } from '@/lib/zugriff';
 import { verbrauche } from '@/lib/limit';
@@ -11,13 +12,13 @@ export async function POST(req) {
   if (!k) return fehler('Nicht angemeldet', 401);
   const zuViel = await verbrauche(k.familie_id, 'fotos');
   if (zuViel) return fehler(zuViel, 429);
-  const { bilder } = await req.json().catch(() => ({}));
-  const liste = (Array.isArray(bilder) ? bilder : []).filter((b) => typeof b === 'string' && b.length < 1_500_000).slice(0, 4);
-  if (!liste.length) return fehler('Keine Fotos erhalten.');
+  const body = await req.json().catch(() => ({}));
+  const bloecke = anhangBloecke(body, 4);
+  if (!bloecke.length) return fehler('Keine Fotos oder PDFs erhalten.');
   try {
     const msg = await ki().messages.create({
       model: MODELL(), max_tokens: 4000,
-      messages: [{ role: 'user', content: [...liste.map((data) => ({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data } })), { type: 'text', text: MATERIAL_PROMPT(k.name, k.profil) }] }]
+      messages: [{ role: 'user', content: [...bloecke, { type: 'text', text: MATERIAL_PROMPT(k.name, k.profil) }] }]
     });
     const m = jsonAus(textAus(msg));
     const t = await lerntag(k.id);

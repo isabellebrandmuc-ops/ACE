@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { api } from '@/lib/api';
+import { dateienVorbereiten, ANNEHMEN } from '@/lib/dateien';
 
 export function verkleinern(datei, max = 1600) {
   return new Promise((ok) => {
@@ -18,8 +19,7 @@ export function verkleinern(datei, max = 1600) {
   });
 }
 async function scannen(kindId, art, dateien) {
-  const bilder = (await Promise.all([...dateien].slice(0, 6).map((f) => verkleinern(f, 2000)))).filter(Boolean);
-  return (await api(`/api/kinder/${kindId}/scan`, { art, bilder })).ergebnis;
+  return (await api(`/api/kinder/${kindId}/scan`, { art, ...(await dateienVorbereiten(dateien, { maxBild: 2000 })) })).ergebnis;
 }
 
 /** Zeugnisse und Lehrer-Feedback. Liegt im Profil und wird mit „Speichern“ gesichert. */
@@ -56,7 +56,7 @@ export function SchulKarte({ kindId, p, setze }) {
       {zeugnisse.filter((z) => z.bemerkung).map((z, i) => <p key={i} className="klein"><b>{z.jahr}:</b> {z.bemerkung}</p>)}
       {!entwurf ? (
         <div className="zeile" style={{ marginTop: 10 }}>
-          <label className="btn rand fotoknopf">Zeugnis fotografieren<input type="file" accept="image/*" multiple hidden onChange={(e) => { foto(e.target.files); e.target.value = ''; }} /></label>
+          <label className="btn rand fotoknopf">Zeugnis hochladen (Foto oder PDF)<input type="file" accept={ANNEHMEN} multiple hidden onChange={(e) => { foto(e.target.files); e.target.value = ''; }} /></label>
           <button className="rand" onClick={() => setEntwurf(leer)}>Von Hand eintragen</button>
           <span className="status">{status}</span>
         </div>
@@ -129,7 +129,7 @@ export function BuecherKarte({ kindId }) {
   return (
     <div className="karte">
       <h2>Schulbücher</h2>
-      <p className="hinweis">Fotografiere einmal das Inhaltsverzeichnis jedes Schulbuchs. Ace weiß dann, welches Kapitel gerade dran ist und was als Nächstes kommt. Einzelne Buchseiten fotografiert dein Kind nur vor Prüfungen mit „Material-Foto“.</p>
+      <p className="hinweis">Fotografiere einmal das Inhaltsverzeichnis jedes Schulbuchs oder lade es als PDF hoch (z. B. von der Verlagsseite). Ace weiß dann, welches Kapitel gerade dran ist und was als Nächstes kommt. Einzelne Buchseiten fotografiert dein Kind nur vor Prüfungen mit „Material-Foto“.</p>
       {!liste ? <p className="status">Lädt …</p> : liste.length === 0 ? <p className="klein">Noch keine Bücher.</p> : liste.map((b) => (
         <div key={b.id} className="buchzeile fach">
           <div className="zeile" style={{ justifyContent: 'space-between' }}>
@@ -144,7 +144,7 @@ export function BuecherKarte({ kindId }) {
       ))}
       {!entwurf ? (
         <div className="zeile" style={{ marginTop: 10 }}>
-          <label className="btn rand fotoknopf">Inhaltsverzeichnis fotografieren<input type="file" accept="image/*" multiple hidden onChange={(e) => { foto(e.target.files); e.target.value = ''; }} /></label>
+          <label className="btn rand fotoknopf">Inhaltsverzeichnis hochladen (Foto oder PDF)<input type="file" accept={ANNEHMEN} multiple hidden onChange={(e) => { foto(e.target.files); e.target.value = ''; }} /></label>
           <button className="rand" onClick={() => setEntwurf({ fach: '', titel: '', aktuell: '', kapitelText: '' })}>Von Hand anlegen</button>
           <span className="status">{status}</span>
         </div>
@@ -157,7 +157,7 @@ export function BuecherKarte({ kindId }) {
           <div className="feld"><label htmlFor="bk">Kapitel (eine Zeile pro Kapitel, „Nr | Titel | Seite“)</label><textarea id="bk" rows={8} placeholder={'1 | Zuordnungen | 8\n1.1 | Proportionale Zuordnungen | 10'} value={entwurf.kapitelText} onChange={(e) => setEntwurf({ ...entwurf, kapitelText: e.target.value })} /></div>
           <div className="zeile">
             <button disabled={!entwurf.fach.trim() && !entwurf.titel.trim()} onClick={speichern}>Buch speichern</button>
-            <label className="btn rand fotoknopf">{entwurf.kapitelText ? 'Weitere Seite fotografieren' : 'Inhaltsverzeichnis fotografieren'}<input type="file" accept="image/*" multiple hidden onChange={async (e) => { const f = e.target.files; e.target.value = ''; const vorher = entwurf.kapitelText; await foto(f); if (vorher) setEntwurf((x) => ({ ...x, kapitelText: `${vorher}\n${x.kapitelText}` })); }} /></label>
+            <label className="btn rand fotoknopf">{entwurf.kapitelText ? 'Weitere Seite hochladen' : 'Inhaltsverzeichnis hochladen (Foto oder PDF)'}<input type="file" accept={ANNEHMEN} multiple hidden onChange={async (e) => { const f = e.target.files; e.target.value = ''; const vorher = entwurf.kapitelText; await foto(f); if (vorher) setEntwurf((x) => ({ ...x, kapitelText: `${vorher}\n${x.kapitelText}` })); }} /></label>
             <button className="rand" onClick={() => { setEntwurf(null); setStatus(''); }}>Abbrechen</button>
             <span className="status">{status}</span>
           </div>
