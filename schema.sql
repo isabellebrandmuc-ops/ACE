@@ -109,3 +109,6 @@ create table if not exists buecher (
   aktualisiert_am timestamptz not null default now()
 );
 create index if not exists buecher_kind on buecher(kind_id);
+
+-- v9: eigenes Limit für Eltern-Scans (Zeugnisse, Inhaltsverzeichnisse)
+alter table ki_nutzung add column if not exists scans int not null default 0;

@@ -22,35 +22,47 @@ async function scannen(kindId, art, dateien) {
   return (await api(`/api/kinder/${kindId}/scan`, { art, ...(await dateienVorbereiten(dateien, { maxBild: 2000 })) })).ergebnis;
 }
 
+/** Gut sichtbare Statusmeldung: läuft, gespeichert oder Fehler. */
+function Meldung({ m }) {
+  if (!m) return null;
+  return <div className={`meldung ${m.art}`} role="status" aria-live="polite">{m.art === 'laeuft' && <span className="kreisel" aria-hidden="true" />}{m.text}</div>;
+}
+
 /** Zeugnisse und Lehrer-Feedback. Liegt im Profil und wird mit „Speichern“ gesichert. */
-export function SchulKarte({ kindId, p, setze }) {
+export function SchulKarte({ kindId, p, speichereFeld }) {
   const zeugnisse = p.zeugnisse || [], feedback = p.lehrerfeedback || [];
   const [entwurf, setEntwurf] = useState(null); // {jahr, art, notenText, bemerkung}
-  const [status, setStatus] = useState('');
+  const [meldung, setMeldung] = useState(null);
+  const setze = async (f, v, text) => {
+    try { await speichereFeld(f, v); setMeldung(text ? { art: 'ok', text } : null); }
+    catch (e) { setMeldung({ art: 'fehler', text: `Nicht gespeichert: ${e.message}` }); }
+  };
   const [fb, setFb] = useState({ datum: '', fach: '', von: '', notiz: '' });
   const leer = { jahr: '', art: 'Jahreszeugnis', notenText: '', bemerkung: '' };
   async function foto(dateien) {
     if (!dateien.length) return;
-    setStatus('Ace liest das Zeugnis …');
+    setMeldung({ art: 'laeuft', text: 'Ace liest das Zeugnis … das dauert bis zu einer Minute.' });
     try {
       const r = await scannen(kindId, 'zeugnis', dateien);
-      setEntwurf({ jahr: r.jahr || '', art: r.art || 'Jahreszeugnis', bemerkung: r.bemerkung || '', notenText: Object.entries(r.noten || {}).map(([f, n]) => `${f}: ${n}`).join('\n') });
-      setStatus('Bitte prüfen und dann übernehmen.');
-    } catch (e) { setStatus(e.message); }
+      const noten = r.noten || {};
+      if (!Object.keys(noten).length) { setMeldung({ art: 'fehler', text: 'Ace konnte keine Noten erkennen. Bitte ein schärferes Foto versuchen oder von Hand eintragen.' }); return; }
+      const z = { jahr: r.jahr || 'ohne Jahr', art: r.art || 'Zeugnis', bemerkung: r.bemerkung || '', noten };
+      await setze('zeugnisse', [...zeugnisse, z].sort((a, b) => String(b.jahr).localeCompare(String(a.jahr))), `Gespeichert: ${z.art} ${z.jahr} mit ${Object.keys(noten).length} Fächern. Bitte kurz in der Tabelle prüfen – mit ✕ entfernst du es wieder.`);
+    } catch (e) { setMeldung({ art: 'fehler', text: e.message }); }
   }
-  function uebernehmen() {
+  async function uebernehmen() {
     const noten = Object.fromEntries(entwurf.notenText.split('\n').map((z) => z.split(/[:=]/)).filter((x) => x.length >= 2 && x[0].trim()).map(([f, ...n]) => [f.trim(), n.join(':').trim()]));
     const neu = [...zeugnisse, { jahr: entwurf.jahr, art: entwurf.art, bemerkung: entwurf.bemerkung, noten }].sort((a, b) => String(b.jahr).localeCompare(String(a.jahr)));
-    setze('zeugnisse', neu); setEntwurf(null); setStatus('Übernommen. Bitte unten speichern.');
+    await setze('zeugnisse', neu, `Gespeichert: ${entwurf.art} ${entwurf.jahr}.`); setEntwurf(null);
   }
   const faecher = [...new Set(zeugnisse.flatMap((z) => Object.keys(z.noten || {})))];
   return (
     <div className="karte">
       <h2>Schule: Zeugnisse und Lehrer-Feedback</h2>
-      <p className="hinweis">Ace nutzt das, um Schwerpunkte zu setzen. Er spricht Noten und Rückmeldungen nicht von sich aus an und bewertet das Kind nie über Noten.</p>
+      <p className="hinweis">Wird sofort gespeichert. Ace nutzt das, um Schwerpunkte zu setzen. Er spricht Noten und Rückmeldungen nicht von sich aus an und bewertet das Kind nie über Noten.</p>
       <h3>Zeugnisse</h3>
       {zeugnisse.length === 0 ? <p className="klein">Noch keine Zeugnisse.</p> : (
-        <div className="scroll"><table className="noten"><thead><tr><th>Fach</th>{zeugnisse.map((z, i) => <th key={i}>{z.jahr}<br /><span className="klein">{z.art}</span> <button className="x" aria-label="Zeugnis entfernen" onClick={() => setze('zeugnisse', zeugnisse.filter((_, j) => j !== i))}>✕</button></th>)}</tr></thead>
+        <div className="scroll"><table className="noten"><thead><tr><th>Fach</th>{zeugnisse.map((z, i) => <th key={i}>{z.jahr}<br /><span className="klein">{z.art}</span> <button className="x" aria-label="Zeugnis entfernen" onClick={() => setze('zeugnisse', zeugnisse.filter((_, j) => j !== i), 'Zeugnis entfernt.')}>✕</button></th>)}</tr></thead>
           <tbody>{faecher.map((f) => <tr key={f}><td><b>{f}</b></td>{zeugnisse.map((z, i) => <td key={i}>{z.noten?.[f] || ''}</td>)}</tr>)}</tbody></table></div>
       )}
       {zeugnisse.filter((z) => z.bemerkung).map((z, i) => <p key={i} className="klein"><b>{z.jahr}:</b> {z.bemerkung}</p>)}
@@ -58,7 +70,6 @@ export function SchulKarte({ kindId, p, setze }) {
         <div className="zeile" style={{ marginTop: 10 }}>
           <label className="btn rand fotoknopf">Zeugnis hochladen (Foto oder PDF)<input type="file" accept={ANNEHMEN} multiple hidden onChange={(e) => { foto(e.target.files); e.target.value = ''; }} /></label>
           <button className="rand" onClick={() => setEntwurf(leer)}>Von Hand eintragen</button>
-          <span className="status">{status}</span>
         </div>
       ) : (
         <div className="fach" style={{ marginTop: 10 }}>
@@ -68,14 +79,15 @@ export function SchulKarte({ kindId, p, setze }) {
           </div>
           <div className="feld"><label htmlFor="zn">Noten (eine Zeile pro Fach, „Fach: Note“)</label><textarea id="zn" rows={6} placeholder={'Mathematik: 3\nEnglisch: 2\nLatein: 4'} value={entwurf.notenText} onChange={(e) => setEntwurf({ ...entwurf, notenText: e.target.value })} /></div>
           <div className="feld"><label htmlFor="zb">Bemerkung</label><textarea id="zb" value={entwurf.bemerkung} onChange={(e) => setEntwurf({ ...entwurf, bemerkung: e.target.value })} /></div>
-          <div className="zeile"><button disabled={!entwurf.jahr.trim() || !entwurf.notenText.trim()} onClick={uebernehmen}>Übernehmen</button><button className="rand" onClick={() => { setEntwurf(null); setStatus(''); }}>Verwerfen</button><span className="status">{status}</span></div>
+          <div className="zeile"><button disabled={!entwurf.jahr.trim() || !entwurf.notenText.trim()} onClick={uebernehmen}>Übernehmen</button><button className="rand" onClick={() => setEntwurf(null)}>Verwerfen</button></div>
         </div>
       )}
+      <Meldung m={meldung} />
 
       <h3 style={{ marginTop: 18 }}>Rückmeldungen von Lehrkräften</h3>
       <p className="klein">z. B. aus dem Elternsprechtag: „Arbeitet mündlich gut mit, vergisst oft Hausaufgaben.“</p>
       {feedback.map((x, i) => (
-        <div key={i} className="verlauf"><h3>{x.datum ? x.datum.split('-').reverse().join('.') : ''} {x.fach && <span className="chip">{x.fach}</span>} {x.von && <span className="klein">{x.von}</span>} <button className="x" aria-label="Entfernen" onClick={() => setze('lehrerfeedback', feedback.filter((_, j) => j !== i))}>✕</button></h3><p style={{ margin: 0 }}>{x.notiz}</p></div>
+        <div key={i} className="verlauf"><h3>{x.datum ? x.datum.split('-').reverse().join('.') : ''} {x.fach && <span className="chip">{x.fach}</span>} {x.von && <span className="klein">{x.von}</span>} <button className="x" aria-label="Entfernen" onClick={() => setze('lehrerfeedback', feedback.filter((_, j) => j !== i), 'Rückmeldung entfernt.')}>✕</button></h3><p style={{ margin: 0 }}>{x.notiz}</p></div>
       ))}
       <div className="raster" style={{ marginTop: 8 }}>
         <div><label htmlFor="fd">Datum</label><input id="fd" type="date" value={fb.datum} onChange={(e) => setFb({ ...fb, datum: e.target.value })} /></div>
@@ -83,7 +95,7 @@ export function SchulKarte({ kindId, p, setze }) {
         <div><label htmlFor="fv">Von</label><input id="fv" placeholder="Frau Huber" value={fb.von} onChange={(e) => setFb({ ...fb, von: e.target.value })} /></div>
       </div>
       <div className="feld"><label htmlFor="fn">Rückmeldung</label><textarea id="fn" value={fb.notiz} onChange={(e) => setFb({ ...fb, notiz: e.target.value })} /></div>
-      <button className="rand" disabled={!fb.notiz.trim()} onClick={() => { setze('lehrerfeedback', [fb, ...feedback].slice(0, 40)); setFb({ datum: '', fach: '', von: '', notiz: '' }); }}>Rückmeldung hinzufügen</button>
+      <button className="rand" disabled={!fb.notiz.trim()} onClick={() => { setze('lehrerfeedback', [fb, ...feedback].slice(0, 40), 'Rückmeldung gespeichert.'); setFb({ datum: '', fach: '', von: '', notiz: '' }); }}>Rückmeldung hinzufügen</button>
     </div>
   );
 }
@@ -92,7 +104,8 @@ export function SchulKarte({ kindId, p, setze }) {
 export function BuecherKarte({ kindId }) {
   const [liste, setListe] = useState(null);
   const [entwurf, setEntwurf] = useState(null); // {id?, fach, titel, kapitelText, aktuell}
-  const [status, setStatus] = useState('');
+  const [meldung, setMeldung] = useState(null);
+  const setStatus = (text) => setMeldung(text ? { art: /^Gespeichert|erkannt/.test(text) ? 'ok' : 'fehler', text } : null);
   const laden = () => api(`/api/kinder/${kindId}/buecher`).then((r) => setListe(r.buecher)).catch(() => setListe([]));
   useEffect(() => { laden(); }, [kindId]); // eslint-disable-line react-hooks/exhaustive-deps
   const alsText = (k) => (k || []).map((x) => [x.nr, x.titel, x.seite ? `S. ${x.seite}` : ''].filter(Boolean).join(' | ')).join('\n');
@@ -102,11 +115,18 @@ export function BuecherKarte({ kindId }) {
     const m = z.match(/^([\d.]+)\s+(.*)$/);
     return m ? { nr: m[1], titel: m[2], seite: '' } : { nr: '', titel: z, seite: '' };
   });
-  async function foto(dateien) {
+  async function foto(dateien, direkt = false) {
     if (!dateien.length) return;
-    setStatus('Ace liest das Inhaltsverzeichnis …');
+    setMeldung({ art: 'laeuft', text: 'Ace liest das Inhaltsverzeichnis … das dauert bis zu einer Minute.' });
     try {
       const r = await scannen(kindId, 'inhalt', dateien);
+      if (!(r.kapitel || []).length) { setMeldung({ art: 'fehler', text: 'Ace konnte keine Kapitel erkennen. Bitte ein schärferes Foto oder die PDF-Seite mit dem Inhaltsverzeichnis versuchen.' }); return; }
+      if (direkt) { // ohne offenen Entwurf: gleich speichern
+        await api(`/api/kinder/${kindId}/buecher`, { fach: r.fach || 'Fach?', titel: r.titel || '', aktuell: '', kapitel: r.kapitel });
+        await laden();
+        setMeldung({ art: 'ok', text: `Gespeichert: ${r.fach || 'Buch'}${r.titel ? ` – ${r.titel}` : ''} mit ${r.kapitel.length} Kapiteln. Stell jetzt ein, welches Kapitel gerade dran ist.` });
+        return;
+      }
       setEntwurf((e) => ({ fach: e?.fach || r.fach || '', titel: e?.titel || r.titel || '', aktuell: e?.aktuell || '', id: e?.id, kapitelText: alsText(r.kapitel) }));
       setStatus(`${(r.kapitel || []).length} Kapitel erkannt. Bitte prüfen und speichern.`);
     } catch (e) { setStatus(e.message); }
@@ -144,9 +164,8 @@ export function BuecherKarte({ kindId }) {
       ))}
       {!entwurf ? (
         <div className="zeile" style={{ marginTop: 10 }}>
-          <label className="btn rand fotoknopf">Inhaltsverzeichnis hochladen (Foto oder PDF)<input type="file" accept={ANNEHMEN} multiple hidden onChange={(e) => { foto(e.target.files); e.target.value = ''; }} /></label>
+          <label className="btn rand fotoknopf">Inhaltsverzeichnis hochladen (Foto oder PDF)<input type="file" accept={ANNEHMEN} multiple hidden onChange={(e) => { foto(e.target.files, true); e.target.value = ''; }} /></label>
           <button className="rand" onClick={() => setEntwurf({ fach: '', titel: '', aktuell: '', kapitelText: '' })}>Von Hand anlegen</button>
-          <span className="status">{status}</span>
         </div>
       ) : (
         <div className="fach" style={{ marginTop: 10 }}>
@@ -159,10 +178,10 @@ export function BuecherKarte({ kindId }) {
             <button disabled={!entwurf.fach.trim() && !entwurf.titel.trim()} onClick={speichern}>Buch speichern</button>
             <label className="btn rand fotoknopf">{entwurf.kapitelText ? 'Weitere Seite hochladen' : 'Inhaltsverzeichnis hochladen (Foto oder PDF)'}<input type="file" accept={ANNEHMEN} multiple hidden onChange={async (e) => { const f = e.target.files; e.target.value = ''; const vorher = entwurf.kapitelText; await foto(f); if (vorher) setEntwurf((x) => ({ ...x, kapitelText: `${vorher}\n${x.kapitelText}` })); }} /></label>
             <button className="rand" onClick={() => { setEntwurf(null); setStatus(''); }}>Abbrechen</button>
-            <span className="status">{status}</span>
           </div>
         </div>
       )}
+      <Meldung m={meldung} />
     </div>
   );
 }

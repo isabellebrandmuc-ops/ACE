@@ -107,3 +107,9 @@ label{font-weight:600;font-size:14px;display:block;margin-bottom:2px}
 .fotoknopf { display: inline-flex; align-items: center; border: 2px solid var(--blue); color: var(--blue); background: transparent; border-radius: 12px; padding: 8px 14px; font-weight: 800; cursor: pointer; min-height: 44px; }
 .vregel { margin: 6px auto 0; max-width: 34em; text-align: center; }
 .pdfchip{display:inline-flex;align-items:center;padding:8px 12px;border-radius:10px;background:var(--grid);font-weight:700;font-size:14px}
+.meldung{display:flex;align-items:center;gap:10px;margin-top:12px;padding:12px 14px;border-radius:12px;font-weight:700}
+.meldung.laeuft{background:light-dark(#eef2ff,#1b2342);color:var(--blue)}
+.meldung.ok{background:light-dark(#e7f6ec,#12301f);color:light-dark(#1b6b3a,#8ee0ab)}
+.meldung.fehler{background:light-dark(#fdecea,#3a1714);color:var(--red)}
+.kreisel{width:18px;height:18px;border-radius:50%;border:3px solid currentColor;border-right-color:transparent;animation:dreh .8s linear infinite;flex:none}
+@keyframes dreh{to{transform:rotate(360deg)}}

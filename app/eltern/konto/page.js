@@ -113,6 +113,11 @@ function KindBearbeiten({ kind, neuLaden, weg }) {
     try { await api(`/api/kinder/${kind.id}/wochenbericht`, {}); setBStatus(''); berichteLaden(); } catch (e) { setBStatus(e.message); }
   }
   const setze = (f, v) => { setP((x) => ({ ...x, [f]: v })); setStatus('Ungespeicherte Änderungen'); };
+  // Sofort speichern (für Zeugnisse und Lehrer-Feedback, damit nichts verloren geht)
+  const speichereFeld = async (f, v) => {
+    const neu = { ...p, [f]: v }; setP(neu);
+    await api(`/api/kinder/${kind.id}`, { name, profil: neu }, 'PUT'); neuLaden();
+  };
   const setzePlan = (t, h, v) => { setP((x) => { const pl = { ...x.plan, [t]: [...(x.plan[t] || Array(8).fill(''))] }; pl[t][h] = v; return { ...x, plan: pl }; }); setStatus('Ungespeicherte Änderungen'); };
 
   async function speichern() {
@@ -202,7 +207,7 @@ function KindBearbeiten({ kind, neuLaden, weg }) {
         <div className="feld"><label htmlFor="un">Besondere Unterstützung (freiwillig)</label><textarea id="un" placeholder="z. B. Lese-Rechtschreib-Schwäche, braucht kurze Pausen" value={p.unterstuetzung || ''} onChange={(e) => setze('unterstuetzung', e.target.value)} /></div>
       </div>
 
-      <SchulKarte kindId={kind.id} p={p} setze={setze} />
+      <SchulKarte kindId={kind.id} p={p} speichereFeld={speichereFeld} />
 
       <div className="karte">
         <h2>Prüfungen und Termine</h2>

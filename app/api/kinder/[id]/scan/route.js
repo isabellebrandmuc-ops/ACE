@@ -12,7 +12,7 @@ export async function POST(req, { params }) {
   if (!fid) return fehler('Nicht angemeldet', 401);
   const k = await kindVonFamilie(fid, (await params).id);
   if (!k) return fehler('Nicht gefunden', 404);
-  const zuViel = await verbrauche(fid, 'fotos');
+  const zuViel = await verbrauche(fid, 'scans');
   if (zuViel) return fehler(zuViel, 429);
   const body = await req.json().catch(() => ({}));
   const art = body.art;
