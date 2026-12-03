@@ -6,6 +6,7 @@ import { db } from '@/lib/db';
 import { heute } from '@/lib/zeit';
 import { ki, MODELL, COACH_REGELN, kontext } from '@/lib/ai';
 import { tagesplan, tagesplanText } from '@/lib/tagesplan';
+import { dokumenteText } from '@/lib/dokumente';
 import { fokusMinuten, serie, wochenziel, letzterVorsatz, buecher, buecherText, schuleText } from '@/lib/verantwortung';
 
 export const maxDuration = 60;
@@ -29,7 +30,7 @@ export async function POST(req) {
   if (verlauf[0]?.role !== 'user') verlauf.shift();
   const planText = tagesplanText(await tagesplan(k, t));
   const [wz, se, vs, bu] = await Promise.all([wochenziel(k), serie(k), letzterVorsatz(k), buecher(k)]);
-  const extraText = `\nWochenziel des Kindes: ${wz ? wz.ziel : 'noch keins gesetzt'}\nLerntage am Stück (Serie): ${se}\nVorsatz vom letzten Mal: ${vs?.vorsatz ? `„${vs.vorsatz}“ (am ${vs.tag})` : 'keiner'}${vs?.ampel ? `, Selbsteinschätzung damals: ${JSON.stringify(vs.ampel)}` : ''}\nFokuszeit für dieses Kind: ${fokusMinuten(k.profil)} Minuten, heute geschafft: ${t.fokusrunden || 0} Runden\nSCHULBÜCHER:\n${buecherText(bu)}\n${schuleText(k.profil)}`;
+  const extraText = `\nWochenziel des Kindes: ${wz ? wz.ziel : 'noch keins gesetzt'}\nLerntage am Stück (Serie): ${se}\nVorsatz vom letzten Mal: ${vs?.vorsatz ? `„${vs.vorsatz}“ (am ${vs.tag})` : 'keiner'}${vs?.ampel ? `, Selbsteinschätzung damals: ${JSON.stringify(vs.ampel)}` : ''}\nFokuszeit für dieses Kind: ${fokusMinuten(k.profil)} Minuten, heute geschafft: ${t.fokusrunden || 0} Runden\nSCHULBÜCHER:\n${buecherText(bu)}\n${await dokumenteText(k, t.tag)}\n${schuleText(k.profil)}`;
   const system = `${COACH_REGELN}\n\nKONTEXT VON DEN ELTERN:\n${kontext(k.name, k.profil, t.tag, { analyse: t.analyse, erledigt: t.erledigt, vokabeln: faellig, material: t.material })}\n${planText}${extraText}${zusatz}`;
 
   const enc = new TextEncoder();

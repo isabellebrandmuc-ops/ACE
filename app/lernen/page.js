@@ -4,6 +4,7 @@ import { api } from '@/lib/api';
 import AceFigur from '@/components/AceFigur';
 import FokusTimer from '@/components/FokusTimer';
 import { Wochenziel, WoSindWir, Reflexion } from '@/components/Verantwortung';
+import Faecher from '@/components/Faecher';
 import { TECHNIKEN } from '@/lib/techniken';
 import { dateienVorbereiten, istPdf, ANNEHMEN } from '@/lib/dateien';
 
@@ -59,12 +60,13 @@ export default function Lernen() {
         <nav className="tabs">
           <button className={tab === 'heute' ? 'an' : ''} onClick={() => setTab('heute')}>Heute</button>
           <button className={tab === 'vok' ? 'an' : ''} onClick={() => setTab('vok')}>Vokabeln{d?.faellig ? ` (${d.faellig})` : ''}</button>
+          <button className={tab === 'faecher' ? 'an' : ''} onClick={() => setTab('faecher')}>Fächer</button>
           <button className={tab === 'tech' ? 'an' : ''} onClick={() => setTab('tech')}>Techniken</button>
         </nav>
       </header>
       <main className="haupt">
         {fehler && <p className="fehler">{fehler}</p>}
-        {!d ? <p className="status">Lädt …</p> : tab === 'heute' ? <Heute d={d} neuLaden={laden} auftrag={auftrag} auftragErledigt={() => setAuftrag(null)} zuVokabeln={(f) => { setVokFach(f || ''); setTab('vok'); }} /> : tab === 'vok' ? <Vokabeln neuLaden={laden} startFach={vokFach} /> : <Techniken los={(t) => { setAuftrag(t); setTab('heute'); }} />}
+        {!d ? <p className="status">Lädt …</p> : tab === 'heute' ? <Heute d={d} neuLaden={laden} auftrag={auftrag} auftragErledigt={() => setAuftrag(null)} zuVokabeln={(f) => { setVokFach(f || ''); setTab('vok'); }} /> : tab === 'vok' ? <Vokabeln neuLaden={laden} startFach={vokFach} /> : tab === 'faecher' ? <Faecher ueben={async (x) => { try { const r = await api('/api/lernen/ueben', { id: x.id }); setAuftrag(`Ich möchte mit meiner Unterlage „${r.titel}“ üben. Schau sie dir an und fang mit mir an: erst kurz, worum es geht, dann eine Aufgabe oder Frage nach der anderen.`); setTab('heute'); } catch (e) { setFehler(e.message); } }} /> : <Techniken los={(t) => { setAuftrag(t); setTab('heute'); }} />}
       </main>
     </>
   );

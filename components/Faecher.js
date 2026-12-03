@@ -1,0 +1,94 @@
+'use client';
+import { useEffect, useState } from 'react';
+import { api } from '@/lib/api';
+import { dateienVorbereiten, ANNEHMEN } from '@/lib/dateien';
+
+const datum = (ts) => new Intl.DateTimeFormat('de-DE', { timeZone: 'Europe/Berlin', day: 'numeric', month: 'numeric', year: '2-digit' }).format(new Date(ts));
+const gleich = (a, b) => String(a || '').toLowerCase().replace(/[^a-zäöüß]/g, '').slice(0, 4) === String(b || '').toLowerCase().replace(/[^a-zäöüß]/g, '').slice(0, 4);
+
+/** Unterlagen pro Fach. kindId gesetzt = Elternansicht, sonst Kind (mit „Mit Ace üben“). */
+export default function Faecher({ kindId, ueben }) {
+  const q = kindId ? `?kind=${kindId}` : '';
+  const [d, setD] = useState(null);
+  const [fach, setFach] = useState('');
+  const [neuesFach, setNeuesFach] = useState('');
+  const [art, setArt] = useState('Arbeitsblatt');
+  const [titel, setTitel] = useState('');
+  const [meldung, setMeldung] = useState(null);
+  const [offen, setOffen] = useState(null); // {id, inhalt}
+  const laden = () => api(`/api/dokumente${q}`).then((r) => { setD(r); setFach((f) => f || r.faecher[0] || ''); }).catch((e) => setMeldung({ art: 'fehler', text: e.message }));
+  useEffect(() => { laden(); }, [kindId]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!d) return <div className="karte"><p className="status">{meldung?.text || 'Lädt …'}</p></div>;
+
+  const faecher = [...d.faecher]; if (fach && !faecher.some((f) => gleich(f, fach))) faecher.push(fach);
+  const liste = d.dokumente.filter((x) => gleich(x.fach, fach));
+  const ohneFach = d.dokumente.filter((x) => !x.fach);
+
+  async function hoch(dateien) {
+    if (!dateien.length || !fach) return;
+    try {
+      const inhalt = await dateienVorbereiten(dateien, { maxDateien: 8, fortschritt: (text) => setMeldung({ art: 'laeuft', text }) });
+      setMeldung({ art: 'laeuft', text: 'Ace liest die Unterlage … das dauert bis zu einer Minute.' });
+      const r = await api(`/api/dokumente${q}`, { fach, art, titel: titel.trim(), ...inhalt });
+      setTitel(''); await laden();
+      setMeldung({ art: 'ok', text: `Gespeichert in ${fach}: ${r.dokument.titel}` });
+    } catch (e) { setMeldung({ art: 'fehler', text: e.message }); }
+  }
+  async function zeigen(x) {
+    if (offen?.id === x.id) { setOffen(null); return; }
+    const r = await api(`/api/dokumente${q ? q + '&' : '?'}id=${x.id}`); setOffen({ id: x.id, inhalt: r.dokument.inhalt });
+  }
+  async function loeschen(x) {
+    if (!confirm(`„${x.titel}“ löschen?`)) return;
+    await api(`/api/dokumente${q ? q + '&' : '?'}id=${x.id}`, null, 'DELETE'); laden();
+  }
+  async function verschieben(x, nach) {
+    await api(`/api/dokumente${q}`, { id: x.id, fach: nach, art: x.art, titel: x.titel }); laden();
+  }
+
+  return (
+    <div className="karte">
+      <h2>{kindId ? 'Unterlagen pro Fach' : 'Meine Fächer'}</h2>
+      <p className="hinweis">{kindId
+        ? 'Wähle ein Fach und lade Arbeitsblätter, Aufgaben, Merkblätter oder Proben hoch (Foto oder PDF). Ace liest sie aus und nutzt sie beim Üben, besonders vor Prüfungen.'
+        : 'Hier liegen deine Unterlagen. Tipp auf „Mit Ace üben“, dann arbeitet Ace genau damit.'}</p>
+      <div className="chips fachchips">
+        {faecher.map((f) => <button key={f} className={gleich(f, fach) ? 'gelb' : 'rand'} onClick={() => { setFach(f); setOffen(null); setMeldung(null); }}>{f} <span className="klein">{d.dokumente.filter((x) => gleich(x.fach, f)).length || ''}</span></button>)}
+        <form className="zeile" onSubmit={(e) => { e.preventDefault(); if (neuesFach.trim()) { setFach(neuesFach.trim()); setNeuesFach(''); } }}>
+          <input value={neuesFach} onChange={(e) => setNeuesFach(e.target.value)} placeholder="Neues Fach" style={{ width: 140 }} aria-label="Neues Fach" />
+          <button className="rand klein-btn" disabled={!neuesFach.trim()}>+</button>
+        </form>
+      </div>
+      {!fach ? <p className="klein">Leg zuerst ein Fach an oder trag den Stundenplan ein.</p> : (
+        <>
+          <h3 style={{ marginTop: 14 }}>{fach}</h3>
+          {liste.length === 0 ? <p className="klein">Noch keine Unterlagen in {fach}.</p> : (
+            <ul className="doks">{liste.map((x) => (
+              <li key={x.id}>
+                <div className="zeile" style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                  <button className="link" onClick={() => zeigen(x)}><b>{x.titel}</b> <span className="chip">{x.art}</span><br /><span className="klein">{datum(x.erstellt_am)} · {x.von === 'kind' ? 'vom Kind' : 'von Eltern'}{x.zusammenfassung ? ` · ${x.zusammenfassung}` : ''}</span></button>
+                  <span className="zeile">
+                    {ueben && <button className="klein-btn" onClick={() => ueben(x)}>Mit Ace üben</button>}
+                    <select aria-label="In anderes Fach verschieben" value="" onChange={(e) => e.target.value && verschieben(x, e.target.value)} style={{ width: 'auto' }}><option value="">Verschieben</option>{faecher.filter((f) => !gleich(f, fach)).map((f) => <option key={f}>{f}</option>)}</select>
+                    <button className="x" aria-label="Löschen" onClick={() => loeschen(x)}>✕</button>
+                  </span>
+                </div>
+                {offen?.id === x.id && <pre className="dokinhalt">{offen.inhalt}</pre>}
+              </li>
+            ))}</ul>
+          )}
+          <div className="raster" style={{ marginTop: 10 }}>
+            <div><label htmlFor="da">Art</label><select id="da" value={art} onChange={(e) => setArt(e.target.value)}>{d.arten.map((a) => <option key={a}>{a}</option>)}</select></div>
+            <div><label htmlFor="dt">Titel (optional)</label><input id="dt" value={titel} onChange={(e) => setTitel(e.target.value)} placeholder="Ace schlägt sonst einen vor" /></div>
+          </div>
+          <div className="zeile" style={{ marginTop: 10 }}>
+            <label className="btn rand fotoknopf">In {fach} hochladen (Foto oder PDF)<input type="file" accept={ANNEHMEN} multiple hidden onChange={(e) => { hoch(e.target.files); e.target.value = ''; }} /></label>
+          </div>
+          <p className="klein">Mehrere Fotos auf einmal werden zu einer Unterlage. Gespeichert wird der ausgelesene Text, nicht die Datei selbst.</p>
+        </>
+      )}
+      {ohneFach.length > 0 && <p className="klein">{ohneFach.length} Unterlage(n) ohne Fach – bitte zuordnen.</p>}
+      {meldung && <div className={`meldung ${meldung.art}`} role="status">{meldung.art === 'laeuft' && <span className="kreisel" aria-hidden="true" />}{meldung.text}</div>}
+    </div>
+  );
+}

@@ -113,3 +113,9 @@ label{font-weight:600;font-size:14px;display:block;margin-bottom:2px}
 .meldung.fehler{background:light-dark(#fdecea,#3a1714);color:var(--red)}
 .kreisel{width:18px;height:18px;border-radius:50%;border:3px solid currentColor;border-right-color:transparent;animation:dreh .8s linear infinite;flex:none}
 @keyframes dreh{to{transform:rotate(360deg)}}
+.fachchips{align-items:center;gap:6px}
+.fachchips>button{min-height:38px;padding:4px 12px}
+.doks{list-style:none;margin:0;padding:0}
+.doks li{padding:10px 0;border-bottom:1px solid var(--line)}
+button.link{background:none;border:0;padding:0;color:inherit;text-align:left;font-weight:400;min-height:0;cursor:pointer}
+.dokinhalt{white-space:pre-wrap;font:14px/1.5 Nunito,system-ui;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;max-height:360px;overflow:auto;margin:8px 0 0}

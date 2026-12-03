@@ -5,6 +5,7 @@ import { api } from '@/lib/api';
 import TagAnsicht from '@/components/TagAnsicht';
 import { SchulKarte, BuecherKarte } from '@/components/ElternSchule';
 import { STANDARD_REGELN } from '@/lib/vokabelregeln';
+import Faecher from '@/components/Faecher';
 import { LAENDER, landCode, FERIEN, feiertage } from '@/lib/kalender';
 
 const TAGE = ['Mo', 'Di', 'Mi', 'Do', 'Fr'];
@@ -176,6 +177,8 @@ function KindBearbeiten({ kind, neuLaden, weg }) {
       </div>
 
       <BuecherKarte kindId={kind.id} />
+
+      <Faecher kindId={kind.id} />
 
       <div className="karte">
         <h2>Schwerpunkte</h2>

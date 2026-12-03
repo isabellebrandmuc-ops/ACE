@@ -122,3 +122,17 @@ create table if not exists uploads (
   erstellt_am timestamptz not null default now(),
   primary key (id, nr)
 );
+
+-- v11: Unterlagen pro Fach (ausgelesener Text, keine Originaldateien)
+create table if not exists dokumente (
+  id uuid primary key default gen_random_uuid(),
+  kind_id uuid not null references kinder(id) on delete cascade,
+  fach text not null default '',
+  art text not null default 'Sonstiges',
+  titel text not null default '',
+  zusammenfassung text not null default '',
+  inhalt text not null default '',
+  von text not null default 'eltern',
+  erstellt_am timestamptz not null default now()
+);
+create index if not exists dokumente_kind on dokumente(kind_id, fach);
