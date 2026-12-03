@@ -139,3 +139,9 @@ create index if not exists dokumente_kind on dokumente(kind_id, fach);
 
 -- v12: konkrete Schritt-für-Schritt-Anleitung pro Tagesplan-Punkt
 alter table lerntage add column if not exists anleitung jsonb;
+
+-- v13: ganze PDFs (auch eingescannte) Seite für Seite auslesen
+alter table dokumente add column if not exists seiten int not null default 0;
+alter table dokumente add column if not exists status text not null default 'fertig';
+alter table dokumente add column if not exists quelle uuid;
+alter table dokumente add column if not exists gelesen int not null default 0;

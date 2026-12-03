@@ -31,8 +31,20 @@ export default function Faecher({ kindId, ueben }) {
       setMeldung({ art: 'laeuft', text: 'Ace liest die Unterlage … das dauert bis zu einer Minute.' });
       const r = await api(`/api/dokumente${q}`, { fach, art, titel: titel.trim(), ...inhalt });
       setTitel(''); await laden();
-      setMeldung({ art: 'ok', text: `Gespeichert in ${fach}: ${r.dokument.titel}` });
+      if (r.weiter) { await weiterlesen(r.weiter.id, 0, r.weiter.seiten); return; }
+      setMeldung({ art: 'ok', text: `Gespeichert in ${fach}: ${r.dokument.titel}${r.dokument.seiten ? ` (${r.dokument.seiten} Seiten, komplett)` : ''}` });
     } catch (e) { setMeldung({ art: 'fehler', text: e.message }); }
+  }
+  async function weiterlesen(id, gelesen, seiten) {
+    let g = gelesen;
+    while (true) {
+      setMeldung({ art: 'laeuft', text: `Eingescanntes PDF: Ace liest Seite ${g + 1}–${Math.min(seiten, g + 4)} von ${seiten} … Bitte die Seite offen lassen.` });
+      const r = await api(`/api/dokumente/seiten${q}`, { id });
+      g = r.gelesen;
+      if (r.fertig) break;
+    }
+    await laden();
+    setMeldung({ art: 'ok', text: `Fertig: alle ${seiten} Seiten gelesen und gespeichert.` });
   }
   async function zeigen(x) {
     if (offen?.id === x.id) { setOffen(null); return; }
@@ -66,9 +78,10 @@ export default function Faecher({ kindId, ueben }) {
             <ul className="doks">{liste.map((x) => (
               <li key={x.id}>
                 <div className="zeile" style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                  <button className="link" onClick={() => zeigen(x)}><b>{x.titel}</b> <span className="chip">{x.art}</span><br /><span className="klein">{datum(x.erstellt_am)} · {x.von === 'kind' ? 'vom Kind' : 'von Eltern'}{x.zusammenfassung ? ` · ${x.zusammenfassung}` : ''}</span></button>
+                  <button className="link" onClick={() => zeigen(x)}><b>{x.titel}</b> <span className="chip">{x.art}</span><br /><span className="klein">{datum(x.erstellt_am)} · {x.von === 'kind' ? 'vom Kind' : 'von Eltern'}{x.seiten ? ` · ${x.status === 'laeuft' ? `${x.gelesen} von ${x.seiten} Seiten gelesen` : `${x.seiten} Seiten`}` : ''}{x.zusammenfassung ? ` · ${x.zusammenfassung}` : ''}</span></button>
                   <span className="zeile">
-                    {ueben && <button className="klein-btn" onClick={() => ueben(x)}>Mit Ace üben</button>}
+                    {x.status === 'laeuft' && <button className="klein-btn" onClick={() => weiterlesen(x.id, x.gelesen, x.seiten).catch((e) => setMeldung({ art: 'fehler', text: e.message }))}>Weiterlesen</button>}
+                    {ueben && x.status !== 'laeuft' && <button className="klein-btn" onClick={() => ueben(x)}>Mit Ace üben</button>}
                     <select aria-label="In anderes Fach verschieben" value="" onChange={(e) => e.target.value && verschieben(x, e.target.value)} style={{ width: 'auto' }}><option value="">Verschieben</option>{faecher.filter((f) => !gleich(f, fach)).map((f) => <option key={f}>{f}</option>)}</select>
                     <button className="x" aria-label="Löschen" onClick={() => loeschen(x)}>✕</button>
                   </span>
@@ -84,7 +97,7 @@ export default function Faecher({ kindId, ueben }) {
           <div className="zeile" style={{ marginTop: 10 }}>
             <label className="btn rand fotoknopf">In {fach} hochladen (Foto oder PDF)<input type="file" accept={ANNEHMEN} multiple hidden onChange={(e) => { hoch(e.target.files); e.target.value = ''; }} /></label>
           </div>
-          <p className="klein">Mehrere Fotos auf einmal werden zu einer Unterlage. Gespeichert wird der ausgelesene Text, nicht die Datei selbst.</p>
+          <p className="klein">Mehrere Fotos auf einmal werden zu einer Unterlage. PDFs liest Ace komplett, auch dicke (bis 300 Seiten). Eingescannte PDFs dauern länger, etwa eine halbe Minute pro 4 Seiten. Gespeichert wird der Text, nicht die Datei.</p>
         </>
       )}
       {ohneFach.length > 0 && <p className="klein">{ohneFach.length} Unterlage(n) ohne Fach – bitte zuordnen.</p>}

@@ -13,7 +13,7 @@ export async function POST(req) {
   if (!d) return fehler('Nicht gefunden', 404);
   const t = await lerntag(k.id);
   const titel = `${d.fach}: ${d.titel}`.slice(0, 80);
-  t.material = [...(t.material || []).filter((m) => m.titel !== titel), { titel, inhalt: d.inhalt.slice(0, 12000) }].slice(-3);
+  t.material = [...(t.material || []).filter((m) => m.titel !== titel), { titel, dokId: id, inhalt: d.inhalt.slice(0, 12000) }].slice(-3);
   await speichern(t);
   return json({ titel });
 }

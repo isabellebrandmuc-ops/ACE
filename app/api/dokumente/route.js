@@ -3,7 +3,9 @@ import { json, fehler } from '@/lib/auth';
 import { eigeneFamilie, kindVonFamilie, aktuellesKind } from '@/lib/zugriff';
 import { verbrauche } from '@/lib/limit';
 import { anhangBloecke } from '@/lib/anhang';
-import { ki, MODELL, DOKUMENT_PROMPT, textAus, jsonAlle } from '@/lib/ai';
+import { ki, MODELL, DOKUMENT_PROMPT, DOK_META_PROMPT, textAus, jsonAlle } from '@/lib/ai';
+import { pdfText } from '@/lib/pdf';
+import { randomUUID } from 'node:crypto';
 import { faecherVon } from '@/lib/dokumente';
 
 export const maxDuration = 60;
@@ -24,10 +26,10 @@ export async function GET(req) {
   const id = new URL(req.url).searchParams.get('id');
   if (id) {
     if (!/^[0-9a-f-]{36}$/i.test(id)) return fehler('Ungültig');
-    const [d] = await db()`select id, fach, art, titel, zusammenfassung, inhalt, von, erstellt_am from dokumente where id = ${id} and kind_id = ${w.k.id}`;
+    const [d] = await db()`select id, fach, art, titel, zusammenfassung, inhalt, von, erstellt_am, seiten, status, gelesen from dokumente where id = ${id} and kind_id = ${w.k.id}`;
     return d ? json({ dokument: d }) : fehler('Nicht gefunden', 404);
   }
-  const dokumente = await db()`select id, fach, art, titel, zusammenfassung, von, erstellt_am from dokumente where kind_id = ${w.k.id} order by erstellt_am desc limit 500`;
+  const dokumente = await db()`select id, fach, art, titel, zusammenfassung, von, erstellt_am, seiten, status, gelesen, length(inhalt)::int as zeichen from dokumente where kind_id = ${w.k.id} order by erstellt_am desc limit 500`;
   return json({ dokumente, faecher: await faecherVon(w.k), arten: ARTEN });
 }
 
@@ -47,6 +49,41 @@ export async function POST(req) {
   if (n.n >= 500) return fehler('Höchstens 500 Unterlagen pro Kind. Bitte alte löschen.');
   const zuViel = await verbrauche(w.fid, w.von === 'eltern' ? 'scans' : 'fotos');
   if (zuViel) return fehler(zuViel, 429);
+  // Genau ein PDF: ganz auslesen (digital direkt, eingescannt Seite für Seite)
+  const nurPdf = !(body.bilder || []).length && ((body.pdfIds || []).length + (body.pdfs || []).length) === 1;
+  if (nurPdf) {
+    let quelle = body.pdfIds?.[0];
+    if (!quelle || !/^[0-9a-f-]{36}$/i.test(quelle)) { // kleines PDF kam direkt mit: zwischenspeichern
+      quelle = randomUUID();
+      await db()`insert into uploads (id, familie_id, nr, daten) values (${quelle}, ${w.fid}, 0, ${String(body.pdfs[0])})`;
+    }
+    const teile = await db()`select daten from uploads where id = ${quelle} and familie_id = ${w.fid} order by nr`;
+    const b64 = teile.map((t) => t.daten).join('');
+    if (!b64.startsWith('JVBER')) return fehler('Das PDF ist nicht angekommen. Bitte nochmal versuchen.');
+    const { seiten, texte } = await pdfText(b64);
+    if (seiten > 300) { await db()`delete from uploads where id = ${quelle}`; return fehler(`Das PDF hat ${seiten} Seiten. Bitte höchstens 300 Seiten auf einmal.`); }
+    const mitText = texte.filter((t) => t.length > 80).length;
+    if (seiten && mitText >= seiten * 0.7) {
+      // Digitales PDF: Text direkt übernehmen, Ace schreibt nur Titel und Zusammenfassung
+      const inhalt = texte.map((t, i) => `--- Seite ${i + 1} ---\n${t}`).join('\n\n').slice(0, 600000);
+      let meta = {};
+      try {
+        const msg = await ki().messages.create({ model: MODELL(), max_tokens: 400, messages: [{ role: 'user', content: `${DOK_META_PROMPT(fach, art)}\n\n${inhalt.slice(0, 8000)}` }] });
+        meta = jsonAlle(textAus(msg))[0] || {};
+      } catch (e) { console.error(e); }
+      await db()`delete from uploads where id = ${quelle}`;
+      const [r] = await db()`insert into dokumente (kind_id, fach, art, titel, zusammenfassung, inhalt, von, seiten, gelesen)
+        values (${w.k.id}, ${fach || String(meta.fach || '').slice(0, 40)}, ${art}, ${String(body.titel || meta.titel || art).slice(0, 120)}, ${String(meta.zusammenfassung || '').slice(0, 400)}, ${inhalt}, ${w.von}, ${seiten}, ${seiten})
+        returning id, fach, art, titel, zusammenfassung, von, erstellt_am, seiten, status`;
+      return json({ dokument: r });
+    }
+    // Eingescanntes PDF: Seite für Seite über /api/dokumente/seiten
+    const [r] = await db()`insert into dokumente (kind_id, fach, art, titel, zusammenfassung, inhalt, von, seiten, status, quelle)
+      values (${w.k.id}, ${fach}, ${art}, ${String(body.titel || art).slice(0, 120)}, '', '', ${w.von}, ${seiten}, 'laeuft', ${quelle})
+      returning id, fach, art, titel, zusammenfassung, von, erstellt_am, seiten, status`;
+    return json({ dokument: r, weiter: { id: r.id, seiten } });
+  }
+
   const bloecke = await anhangBloecke(body, w.fid, 8);
   if (!bloecke.length) return fehler('Keine Fotos oder PDFs erhalten.');
   try {
@@ -57,8 +94,8 @@ export async function POST(req) {
     const d = { ...meta, inhalt: (rest.length ? rest.join('\n') : (meta.inhalt || kopf)).trim() };
     if (d.inhalt.length < 20) throw new Error('Leere Antwort: ' + text.slice(0, 200));
     const [r] = await db()`insert into dokumente (kind_id, fach, art, titel, zusammenfassung, inhalt, von)
-      values (${w.k.id}, ${fach || String(d.fach || '').slice(0, 40)}, ${art}, ${String(body.titel || d.titel || art).slice(0, 120)}, ${String(d.zusammenfassung || '').slice(0, 400)}, ${String(d.inhalt || '').slice(0, 30000)}, ${w.von})
-      returning id, fach, art, titel, zusammenfassung, von, erstellt_am`;
+      values (${w.k.id}, ${fach || String(d.fach || '').slice(0, 40)}, ${art}, ${String(body.titel || d.titel || art).slice(0, 120)}, ${String(d.zusammenfassung || '').slice(0, 400)}, ${String(d.inhalt || '').slice(0, 60000)}, ${w.von})
+      returning id, fach, art, titel, zusammenfassung, von, erstellt_am, seiten, status`;
     return json({ dokument: r });
   } catch (e) { console.error(e); return fehler('Die Unterlage konnte nicht gelesen werden. Bitte nochmal versuchen.', 502); }
 }
@@ -68,6 +105,7 @@ export async function DELETE(req) {
   if (!w) return fehler('Nicht angemeldet', 401);
   const id = new URL(req.url).searchParams.get('id') || '';
   if (!/^[0-9a-f-]{36}$/i.test(id)) return fehler('Ungültig');
-  await db()`delete from dokumente where id = ${id} and kind_id = ${w.k.id}`;
+  const [d] = await db()`delete from dokumente where id = ${id} and kind_id = ${w.k.id} returning quelle`;
+  if (d?.quelle) await db()`delete from uploads where id = ${d.quelle}`;
   return json({ ok: true });
 }

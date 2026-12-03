@@ -13,9 +13,13 @@
     "bcryptjs": "3.0.3",
     "jose": "6.2.19",
     "next": "16.5.0",
+    "pdf-lib": "^1.17.1",
     "postgres": "4.2.0",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "unpdf": "^2.2.3"
   },
-  "engines": { "node": ">=20" }
+  "engines": {
+    "node": ">=20"
+  }
 }

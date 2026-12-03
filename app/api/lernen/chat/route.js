@@ -6,7 +6,7 @@ import { db } from '@/lib/db';
 import { heute } from '@/lib/zeit';
 import { ki, MODELL, COACH_REGELN, kontext } from '@/lib/ai';
 import { tagesplan, tagesplanText } from '@/lib/tagesplan';
-import { dokumenteText } from '@/lib/dokumente';
+import { dokumenteText, abschnitte } from '@/lib/dokumente';
 import { fokusMinuten, serie, wochenziel, letzterVorsatz, buecher, buecherText, schuleText } from '@/lib/verantwortung';
 
 export const maxDuration = 60;
@@ -29,9 +29,17 @@ export async function POST(req) {
   const verlauf = [...(t.chat || []), { role: 'user', content: eingabe }].slice(-30);
   if (verlauf[0]?.role !== 'user') verlauf.shift();
   const planText = tagesplanText(await tagesplan(k, t));
+  // Lange Unterlagen: passende Abschnitte zur aktuellen Frage holen
+  const frage = [...verlauf.slice(-5).map((m) => (typeof m.content === 'string' ? m.content : ''))].join(' ');
+  const themen = (t.analyse?.faecher || []).map((f) => `${f.thema} ${(f.kernpunkte || []).join(' ')}`).join(' ') + ' ' + (k.profil?.pruefungen || []).map((x) => x.thema || '').join(' ');
+  const material = await Promise.all((t.material || []).map(async (m) => {
+    if (!m.dokId) return m;
+    const [d] = await db()`select inhalt from dokumente where id = ${m.dokId} and kind_id = ${k.id}`;
+    return d ? { titel: m.titel, inhalt: abschnitte(d.inhalt, frage, 12000) } : m;
+  }));
   const [wz, se, vs, bu] = await Promise.all([wochenziel(k), serie(k), letzterVorsatz(k), buecher(k)]);
-  const extraText = `\nWochenziel des Kindes: ${wz ? wz.ziel : 'noch keins gesetzt'}\nLerntage am Stück (Serie): ${se}\nVorsatz vom letzten Mal: ${vs?.vorsatz ? `„${vs.vorsatz}“ (am ${vs.tag})` : 'keiner'}${vs?.ampel ? `, Selbsteinschätzung damals: ${JSON.stringify(vs.ampel)}` : ''}\nFokuszeit für dieses Kind: ${fokusMinuten(k.profil)} Minuten, heute geschafft: ${t.fokusrunden || 0} Runden\nSCHULBÜCHER:\n${buecherText(bu)}\n${await dokumenteText(k, t.tag)}\n${schuleText(k.profil)}`;
-  const system = `${COACH_REGELN}\n\nKONTEXT VON DEN ELTERN:\n${kontext(k.name, k.profil, t.tag, { analyse: t.analyse, erledigt: t.erledigt, vokabeln: faellig, material: t.material })}\n${planText}${extraText}${zusatz}`;
+  const extraText = `\nWochenziel des Kindes: ${wz ? wz.ziel : 'noch keins gesetzt'}\nLerntage am Stück (Serie): ${se}\nVorsatz vom letzten Mal: ${vs?.vorsatz ? `„${vs.vorsatz}“ (am ${vs.tag})` : 'keiner'}${vs?.ampel ? `, Selbsteinschätzung damals: ${JSON.stringify(vs.ampel)}` : ''}\nFokuszeit für dieses Kind: ${fokusMinuten(k.profil)} Minuten, heute geschafft: ${t.fokusrunden || 0} Runden\nSCHULBÜCHER:\n${buecherText(bu)}\n${await dokumenteText(k, t.tag, frage, themen)}\n${schuleText(k.profil)}`;
+  const system = `${COACH_REGELN}\n\nKONTEXT VON DEN ELTERN:\n${kontext(k.name, k.profil, t.tag, { analyse: t.analyse, erledigt: t.erledigt, vokabeln: faellig, material })}\n${planText}${extraText}${zusatz}`;
 
   const enc = new TextEncoder();
   const body = new ReadableStream({
