@@ -14,7 +14,7 @@ export async function GET(req, { params }) {
   if (!k) return fehler('Nicht gefunden', 404);
   const q = new URL(req.url).searchParams.get('tag');
   const tag = /^\d{4}-\d{2}-\d{2}$/.test(q || '') ? q : heute();
-  const [t] = await db()`select auswertung as analyse, erledigt, chat, abschluss, material, aufgaben, reflexion, fokusrunden, aktualisiert_am from lerntage where kind_id = ${k.id} and tag = ${tag}`;
+  const [t] = await db()`select auswertung as analyse, erledigt, chat, abschluss, material, aufgaben, reflexion, fokusrunden, anleitung, aktualisiert_am from lerntage where kind_id = ${k.id} and tag = ${tag}`;
   const [v] = await db()`select count(*)::int as alle,
       count(*) filter (where kasten >= 4)::int as sicher,
       count(*) filter (where faellig <= ${heute()})::int as faellig,

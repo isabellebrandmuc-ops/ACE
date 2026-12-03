@@ -75,6 +75,15 @@ export default function Lernen() {
 function Heute({ d, neuLaden, auftrag, auftragErledigt, zuVokabeln }) {
   const [plan, setPlan] = useState(d.tagesplan);
   useEffect(() => { setPlan(d.tagesplan); }, [d.tagesplan]);
+  const [planStatus, setPlanStatus] = useState('');
+  const [aufgeklappt, setAufgeklappt] = useState(null);
+  const ausarbeiten = useCallback(async (neu) => {
+    setPlanStatus('Ace arbeitet deinen Plan aus …');
+    try { const r = await api('/api/lernen/anleitung', neu ? { neu: true } : {}); setPlan(r.tagesplan); setPlanStatus(''); }
+    catch (e) { setPlanStatus(e.message); }
+  }, []);
+  const hatAnleitung = (plan?.liste || []).some((x) => x.schritte?.length);
+  useEffect(() => { if (plan && !hatAnleitung && !planStatus) ausarbeiten(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   async function abhaken(id, wert) {
     setPlan((p) => ({ ...p, liste: p.liste.map((x) => x.id === id ? { ...x, erledigt: wert } : x) }));
     try { const r = await api('/api/lernen/aufgabe', { id, wert }); setPlan(r.tagesplan); } catch {}
@@ -134,7 +143,7 @@ function Heute({ d, neuLaden, auftrag, auftragErledigt, zuVokabeln }) {
       const inhalt = await dateienVorbereiten(fotos, { fortschritt: setFotoStatus });
       setFotoStatus('Ace liest dein Heft …');
       const r = await api('/api/lernen/analyse', inhalt);
-      setAnalyse(r.analyse); setErledigt({}); setFotoStatus('Fertig! Jetzt mit Ace weitermachen.'); neuLaden();
+      setAnalyse(r.analyse); setErledigt({}); setFotoStatus('Fertig! Ace passt jetzt deinen Plan an.'); ausarbeiten();
       if (!chat.length) senden('Ich habe meine Fotos hochgeladen. Lass uns anfangen.');
     } catch (e) { setFotoStatus(e.message); }
   }
@@ -209,17 +218,28 @@ function Heute({ d, neuLaden, auftrag, auftragErledigt, zuVokabeln }) {
             <span className="chip gelb">{plan.erledigt} / {plan.gesamt}</span>
           </div>
           <div className="fortschritt"><span style={{ width: `${plan.gesamt ? Math.round(plan.erledigt / plan.gesamt * 100) : 0}%` }} /></div>
-          {plan.erledigt === plan.gesamt ? <p className="hinweis" style={{ margin: '6px 0 0' }}>Alles geschafft für heute. Stark!</p> : null}
-          <ul className="plan">
+          {plan.erledigt === plan.gesamt ? <p className="hinweis" style={{ margin: '6px 0 0' }}>Alles geschafft für heute. Stark!</p>
+            : <p className="hinweis" style={{ margin: '6px 0 0' }}>Tipp auf einen Punkt, dann siehst du genau, was du tun sollst.</p>}
+          {planStatus && <div className={`meldung ${planStatus.startsWith('Ace arbeitet') ? 'laeuft' : 'fehler'}`}>{planStatus.startsWith('Ace arbeitet') && <span className="kreisel" aria-hidden="true" />}{planStatus}</div>}
+          <ul className="plan plan-anl">
             {plan.liste.map((x) => (
               <li key={x.id} className={x.erledigt ? 'fertig' : ''}>
                 <label>
                   <input type="checkbox" checked={!!x.erledigt} disabled={x.auto} onChange={(e) => abhaken(x.id, e.target.checked)} aria-label={x.titel} />
                   <span><b>{x.titel}</b>{x.hinweis ? <span className="klein"> · {x.hinweis}</span> : null}{x.auto ? <span className="klein"> · hakt sich selbst ab</span> : null}</span>
                 </label>
+                {(x.schritte?.length || x.faecher?.length) ? <button className="rand klein-btn" aria-expanded={aufgeklappt === x.id} onClick={() => setAufgeklappt(aufgeklappt === x.id ? null : x.id)}>{aufgeklappt === x.id ? 'Zu' : 'So geht’s'}</button> : null}
                 {!x.erledigt && x.id.startsWith('vok-') && <button className="rand klein-btn" onClick={() => zuVokabeln(x.vokabelFach)}>Los</button>}
                 {!x.erledigt && x.auftrag && !x.id.startsWith('vok-') && <button className="rand klein-btn" disabled={beschaeftigt} onClick={() => { chatRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }); senden(x.auftrag); }}>Mit Ace</button>}
                 {!x.erledigt && x.id === 'heft' && <button className="rand klein-btn" onClick={() => document.getElementById('fotos-karte')?.scrollIntoView({ behavior: 'smooth' })}>Los</button>}
+                {aufgeklappt === x.id && (
+                  <div className="anleitung">
+                    {x.schritte?.length > 0 && <ol>{x.schritte.map((st, i) => <li key={i}>{st}</li>)}</ol>}
+                    {x.faecher?.length > 0 && <div className="morgenfaecher">{x.faecher.map((f, i) => (
+                      <div key={i} className="mf"><b>{f.fach}</b>{f.letzteStunde && f.letzteStunde !== 'unbekannt' ? <span className="klein"> · Letzte Stunde: {f.letzteStunde}</span> : null}<div>{f.aufgabe}</div></div>
+                    ))}</div>}
+                  </div>
+                )}
               </li>
             ))}
           </ul>

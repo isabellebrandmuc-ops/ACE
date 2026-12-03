@@ -136,3 +136,6 @@ create table if not exists dokumente (
   erstellt_am timestamptz not null default now()
 );
 create index if not exists dokumente_kind on dokumente(kind_id, fach);
+
+-- v12: konkrete Schritt-für-Schritt-Anleitung pro Tagesplan-Punkt
+alter table lerntage add column if not exists anleitung jsonb;

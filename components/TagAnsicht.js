@@ -58,8 +58,9 @@ export default function TagAnsicht({ kind }) {
             <div className="karte">
               <div className="zeile" style={{ justifyContent: 'space-between' }}><h2 style={{ margin: 0 }}>Tagesplan</h2><span className="chip gelb">{d.tagesplan.erledigt} / {d.tagesplan.gesamt} erledigt</span></div>
               <div className="fortschritt"><span style={{ width: `${d.tagesplan.gesamt ? Math.round(d.tagesplan.erledigt / d.tagesplan.gesamt * 100) : 0}%` }} /></div>
-              <ul className="plan">{d.tagesplan.liste.map((x) => (
-                <li key={x.id} className={x.erledigt ? 'fertig' : ''}><label><input type="checkbox" checked={!!x.erledigt} readOnly disabled /><span><b>{x.titel}</b>{x.hinweis ? <span className="klein"> · {x.hinweis}</span> : null}</span></label></li>
+              <ul className="plan plan-anl">{d.tagesplan.liste.map((x) => (
+                <li key={x.id} className={x.erledigt ? 'fertig' : ''}><label><input type="checkbox" checked={!!x.erledigt} readOnly disabled /><span><b>{x.titel}</b>{x.hinweis ? <span className="klein"> · {x.hinweis}</span> : null}</span></label>
+                  {(x.schritte?.length || x.faecher?.length) ? <details className="anleitung"><summary className="klein">Anleitung von Ace</summary>{x.schritte?.length > 0 && <ol>{x.schritte.map((st, i) => <li key={i}>{st}</li>)}</ol>}{x.faecher?.length > 0 && <div className="morgenfaecher">{x.faecher.map((f, i) => <div key={i} className="mf"><b>{f.fach}</b>{f.letzteStunde && f.letzteStunde !== 'unbekannt' ? <span className="klein"> · Letzte Stunde: {f.letzteStunde}</span> : null}<div>{f.aufgabe}</div></div>)}</div>}</details> : null}</li>
               ))}</ul>
             </div>
           )}

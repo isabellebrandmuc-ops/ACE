@@ -119,3 +119,12 @@ label{font-weight:600;font-size:14px;display:block;margin-bottom:2px}
 .doks li{padding:10px 0;border-bottom:1px solid var(--line)}
 button.link{background:none;border:0;padding:0;color:inherit;text-align:left;font-weight:400;min-height:0;cursor:pointer}
 .dokinhalt{white-space:pre-wrap;font:14px/1.5 Nunito,system-ui;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;max-height:360px;overflow:auto;margin:8px 0 0}
+.plan-anl li{flex-wrap:wrap}
+.anleitung{flex-basis:100%;margin:8px 0 4px 36px;padding:10px 12px;border-left:4px solid var(--yel);background:light-dark(#fffbea,#22263a);border-radius:0 10px 10px 0}
+.anleitung ol{margin:0;padding-left:20px}
+.anleitung li{display:list-item;border:0;padding:3px 0}
+.morgenfaecher{display:grid;gap:8px;margin-top:6px}
+.mf{padding:6px 0;border-bottom:1px dashed var(--line)}
+.plan-anl li{justify-content:flex-start;column-gap:8px;row-gap:6px}
+.plan-anl li>label{flex:1 1 100%}
+.plan-anl li>label+button{margin-left:36px}
