@@ -4,7 +4,7 @@ import AceFigur from '@/components/AceFigur';
 export default function Start() {
   return (
     <>
-      <header className="kopf" style={{ paddingBottom: 14 }}><div className="kopf-in"><span className="marke">Ace</span></div></header>
+      <header className="kopf" style={{ paddingBottom: 14 }}><div className="kopf-in"><span className="marke">Ace<span className="ml" aria-hidden="true"></span></span></div></header>
       <main className="haupt">
         <section className="start">
           <div>

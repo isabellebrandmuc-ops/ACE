@@ -3,8 +3,8 @@
   "short_name": "Ace",
   "start_url": "/kind",
   "display": "standalone",
-  "background_color": "#fbfaf6",
-  "theme_color": "#2347b8",
+  "background_color": "#f6f4ff",
+  "theme_color": "#6234ff",
   "lang": "de",
   "icons": [
     { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },

@@ -56,7 +56,7 @@ export default function Lernen() {
   return (
     <>
       <header className="kopf">
-        <div className="kopf-in"><span className="marke">Ace {d && <small>mit {d.name}</small>}</span><button className="rand" style={{ color: 'inherit', borderColor: 'currentColor', minHeight: 36, padding: '4px 12px' }} onClick={abmelden}>Abmelden</button></div>
+        <div className="kopf-in"><span className="marke">Ace<span className="ml" aria-hidden="true"></span> {d && <small>mit {d.name}</small>}</span><button className="rand" style={{ color: 'inherit', borderColor: 'currentColor', minHeight: 36, padding: '4px 12px' }} onClick={abmelden}>Abmelden</button></div>
         <nav className="tabs">
           <button className={tab === 'heute' ? 'an' : ''} onClick={() => setTab('heute')}>Heute</button>
           <button className={tab === 'vok' ? 'an' : ''} onClick={() => setTab('vok')}>Vokabeln{d?.faellig ? ` (${d.faellig})` : ''}</button>

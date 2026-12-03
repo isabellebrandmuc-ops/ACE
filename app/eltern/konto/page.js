@@ -56,7 +56,7 @@ export default function ElternKonto() {
   return (
     <>
       <header className="kopf" style={{ paddingBottom: 14 }}>
-        <div className="kopf-in"><Link href="/" className="marke">Ace <small>Elternbereich</small></Link><button className="rand" style={{ color: 'inherit', borderColor: 'currentColor' }} onClick={abmelden}>Abmelden</button></div>
+        <div className="kopf-in"><Link href="/" className="marke">Ace<span className="ml" aria-hidden="true"></span> <small>Elternbereich</small></Link><button className="rand" style={{ color: 'inherit', borderColor: 'currentColor' }} onClick={abmelden}>Abmelden</button></div>
       </header>
       <main className="haupt">
         {fehler && <p className="fehler">{fehler}</p>}

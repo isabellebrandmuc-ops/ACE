@@ -1,15 +1,15 @@
 /* Ace – Lerncoach. Idee: kariertes Schulheft, Füller-Blau, Textmarker-Gelb, Rotstift. */
-:root{color-scheme:light dark;--bg:light-dark(#fbfaf6,#10131f);--grid:light-dark(#e6ebf5,#1a2034);--ink:light-dark(#18203a,#e9edf8);--mute:light-dark(#596179,#9ea7bf);--blue:light-dark(#2347b8,#86a2ff);--blueInk:light-dark(#ffffff,#0d1430);--yel:#ffd84a;--red:light-dark(#cf3328,#ff7b6f);--card:light-dark(#ffffff,#171c2e);--line:light-dark(#d8deeb,#2a3150)}
+:root{color-scheme:light dark;--bg:light-dark(#f6f4ff,#0d0a1d);--grid:light-dark(#ebe7ff,#191432);--ink:light-dark(#16112e,#efecff);--mute:light-dark(#5d5878,#a7a2c4);--blue:light-dark(#6234ff,#a48bff);--blueInk:light-dark(#ffffff,#120a2e);--yel:#c6f432;--red:light-dark(#f0284a,#ff6b85);--mint:light-dark(#0fae86,#3fe3b5);--card:light-dark(#ffffff,#171230);--line:light-dark(#e0dbf5,#2c2550);--verlauf:linear-gradient(120deg,#5b2bff 0%,#a12cff 55%,#ff3d7f 100%)}
 *{box-sizing:border-box;min-width:0}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;color:var(--ink);font:16px/1.55 Nunito,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip;background:var(--bg);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:22px 22px;min-height:100dvh}
 a{color:var(--blue)}
-.kopf{background:var(--blue);color:var(--blueInk);padding:calc(12px + env(safe-area-inset-top)) max(4vw,14px) 0}
+.kopf{background:var(--verlauf);color:#fff;padding:calc(12px + env(safe-area-inset-top)) max(4vw,14px) 0}
 .kopf-in{max-width:960px;margin:auto;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .marke{font:800 24px/1 Nunito,system-ui;letter-spacing:-.5px;display:flex;align-items:center;gap:8px;color:inherit;text-decoration:none}
 .marke small{font:600 13px Nunito,system-ui;opacity:.85;letter-spacing:0}
 .tabs{max-width:960px;margin:10px auto 0;display:flex;gap:6px}
-.tabs button{background:transparent;color:var(--blueInk);border-radius:12px 12px 0 0;padding:10px 16px}
+.tabs button{background:transparent;color:#fff;border-radius:12px 12px 0 0;padding:10px 16px}
 .tabs button.an{background:var(--bg);color:var(--blue)}
 .haupt{max-width:960px;margin:auto;padding:20px max(4vw,14px) calc(60px + env(safe-area-inset-bottom))}
 .hero{display:grid;grid-template-columns:minmax(0,200px) minmax(0,1fr);gap:20px;align-items:center;margin-bottom:18px}
@@ -22,16 +22,16 @@ a{color:var(--blue)}
 .blase b{display:block;color:var(--blue);font-size:14px;margin-bottom:2px}
 .chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
 .chip{display:inline-block;padding:3px 10px;border-radius:999px;background:var(--grid);font-size:14px;font-weight:600}
-.chip.gelb{background:var(--yel);color:#1b1b1b}
+.chip.gelb{background:var(--yel);color:#16112e}
 .karte{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:16px;box-shadow:0 2px 0 var(--line)}
 .karte h2{font-size:20px;line-height:1.2;margin:0 0 4px;display:flex;align-items:center;gap:10px}
 .karte h3{font-size:17px;margin:14px 0 4px}
-.nr{flex:none;width:30px;height:30px;border-radius:50%;background:var(--yel);color:#1b1b1b;display:grid;place-items:center;font-size:16px}
+.nr{flex:none;width:30px;height:30px;border-radius:50%;background:var(--yel);color:#16112e;display:grid;place-items:center;font-size:16px}
 .hinweis{color:var(--mute);font-size:14px;margin:0 0 12px}
 .klein{font-size:13px;color:var(--mute)}
 button{font:800 15px Nunito,system-ui;border:0;border-radius:12px;padding:10px 16px;min-height:44px;background:var(--blue);color:var(--blueInk);cursor:pointer}
 button.rand{background:transparent;color:var(--blue);border:2px solid var(--blue)}
-button.rot{background:var(--red);color:#fff}button.gelb{background:var(--yel);color:#1b1b1b}
+button.rot{background:var(--red);color:#fff}button.gelb{background:var(--yel);color:#16112e}
 button:disabled{opacity:.5;cursor:default}
 button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
 input,textarea,select{font:16px Nunito,system-ui;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;width:100%}
@@ -68,9 +68,9 @@ label{font-weight:600;font-size:14px;display:block;margin-bottom:2px}
 .start{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:28px;align-items:center;min-height:70dvh;margin-bottom:24px}
 .start h1{font-size:clamp(36px,6vw,56px);line-height:1.05;margin:0 0 12px;text-wrap:balance}
 .start p{font-size:18px;max-width:34em}
-.code{font:800 28px/1 ui-monospace,Menlo,monospace;letter-spacing:4px;background:var(--yel);color:#1b1b1b;padding:8px 14px;border-radius:10px;display:inline-block}
+.code{font:800 28px/1 ui-monospace,Menlo,monospace;letter-spacing:4px;background:var(--yel);color:#16112e;padding:8px 14px;border-radius:10px;display:inline-block}
 .kinder{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
-.kinder button.an{background:var(--yel);color:#1b1b1b}
+.kinder button.an{background:var(--yel);color:#16112e}
 .fuss{text-align:center;font-size:13px;color:var(--mute);padding:20px}
 @media(max-width:640px){.hero{grid-template-columns:96px minmax(0,1fr);gap:12px}.ace{max-width:96px}.start{grid-template-columns:1fr;min-height:0;gap:8px}.start .ace{max-width:150px;order:-1}.nachricht{max-width:94%}.tabs button{padding:10px 12px}.blase{font-size:16px}}
 .speicherleiste{position:sticky;bottom:0;z-index:2;background:var(--bg);border-top:1px solid var(--line);padding:10px 0 calc(10px + env(safe-area-inset-bottom));margin-bottom:24px}
@@ -93,7 +93,7 @@ label{font-weight:600;font-size:14px;display:block;margin-bottom:2px}
 /* v8: Verantwortung */
 .wochenziel { font-size: 1.1rem; font-weight: 800; margin: 8px 0; }
 .runden { display: flex; gap: 6px; margin-top: 8px; }
-.runden span { width: 14px; height: 14px; border-radius: 50%; background: var(--yellow, #ffd23f); border: 2px solid var(--ink, #1d1d3a); }
+.runden span { width: 14px; height: 14px; border-radius: 50%; background: var(--yel); border: 2px solid var(--blue); }
 .buchzeile { display: grid; gap: 4px; margin: 10px 0; }
 .reflexion { margin-top: 14px; padding: 14px; border-radius: 14px; background: rgba(0,0,0,.03); border: 2px dashed var(--blue, #3d5afe); }
 .reflexion h3 { margin-top: 0; }
@@ -120,7 +120,7 @@ label{font-weight:600;font-size:14px;display:block;margin-bottom:2px}
 button.link{background:none;border:0;padding:0;color:inherit;text-align:left;font-weight:400;min-height:0;cursor:pointer}
 .dokinhalt{white-space:pre-wrap;font:14px/1.5 Nunito,system-ui;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;max-height:360px;overflow:auto;margin:8px 0 0}
 .plan-anl li{flex-wrap:wrap}
-.anleitung{flex-basis:100%;margin:8px 0 4px 36px;padding:10px 12px;border-left:4px solid var(--yel);background:light-dark(#fffbea,#22263a);border-radius:0 10px 10px 0}
+.anleitung{flex-basis:100%;margin:8px 0 4px 36px;padding:10px 12px;border-left:4px solid var(--yel);background:light-dark(#f6fde3,#211c3d);border-radius:0 10px 10px 0}
 .anleitung ol{margin:0;padding-left:20px}
 .anleitung li{display:list-item;border:0;padding:3px 0}
 .morgenfaecher{display:grid;gap:8px;margin-top:6px}
@@ -128,3 +128,18 @@ button.link{background:none;border:0;padding:0;color:inherit;text-align:left;fon
 .plan-anl li{justify-content:flex-start;column-gap:8px;row-gap:6px}
 .plan-anl li>label{flex:1 1 100%}
 .plan-anl li>label+button{margin-left:36px}
+
+/* Marke und Energie */
+.marke{font-weight:900;letter-spacing:-.5px}
+.marke .ml{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--yel);margin:0 2px 0 3px;vertical-align:middle;box-shadow:0 0 10px var(--yel)}
+button:not(.rand):not(.gelb):not(.rot):not(.x):not(.link):not(.amp){background:linear-gradient(135deg,#6234ff,#9b2cff);color:#fff;box-shadow:0 3px 0 rgba(60,20,160,.35)}
+button:not(.rand):not(.gelb):not(.rot):not(.x):not(.link):not(.amp):active{transform:translateY(2px);box-shadow:none}
+button:disabled{opacity:.5}
+button.gelb{box-shadow:0 3px 0 #8fb514}
+.karte{border-radius:20px}
+.fortschritt span{background:linear-gradient(90deg,var(--yel),var(--mint))}
+.hero .blase{border-color:var(--blue);box-shadow:4px 4px 0 var(--yel)}
+.chip.gelb{box-shadow:0 2px 0 #8fb514}
+.meldung.ok{color:var(--mint)}
+.tabs button,.tabs button:not(.rand){background:transparent!important;box-shadow:none!important;color:#fff}
+.tabs button.an{background:var(--bg)!important;color:var(--blue)!important}

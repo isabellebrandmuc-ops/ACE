@@ -8,7 +8,7 @@ export const metadata = {
   appleWebApp: { capable: true, title: 'Ace', statusBarStyle: 'black-translucent' },
   icons: { icon: '/icon.svg', apple: '/icon-180.png' }
 };
-export const viewport = { width: 'device-width', initialScale: 1, viewportFit: 'cover', themeColor: '#2347b8' };
+export const viewport = { width: 'device-width', initialScale: 1, viewportFit: 'cover', themeColor: '#6234ff' };
 
 export default function RootLayout({ children }) {
   return (

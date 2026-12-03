@@ -16,7 +16,7 @@ export default function KindLogin() {
   }
   return (
     <>
-      <header className="kopf" style={{ paddingBottom: 14 }}><div className="kopf-in"><Link href="/" className="marke">Ace</Link></div></header>
+      <header className="kopf" style={{ paddingBottom: 14 }}><div className="kopf-in"><Link href="/" className="marke">Ace<span className="ml" aria-hidden="true"></span></Link></div></header>
       <main className="haupt" style={{ maxWidth: 440 }}>
         <div style={{ display: 'flex', justifyContent: 'center' }}><div style={{ width: 130 }}><AceFigur /></div></div>
         <form className="karte" onSubmit={los}>

@@ -19,7 +19,7 @@ export default function ElternLogin() {
   }
   return (
     <>
-      <header className="kopf" style={{ paddingBottom: 14 }}><div className="kopf-in"><Link href="/" className="marke">Ace <small>für Eltern</small></Link></div></header>
+      <header className="kopf" style={{ paddingBottom: 14 }}><div className="kopf-in"><Link href="/" className="marke">Ace<span className="ml" aria-hidden="true"></span> <small>für Eltern</small></Link></div></header>
       <main className="haupt" style={{ maxWidth: 480 }}>
         <form className="karte" onSubmit={los}>
           <h2>{modus === 'login' ? 'Anmelden' : 'Familienkonto anlegen'}</h2>
