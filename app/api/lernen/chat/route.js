@@ -46,12 +46,14 @@ export async function POST(req) {
     async start(ctrl) {
       let antwort = '';
       try {
-        const stream = ki().messages.stream({ model: MODELL(), max_tokens: 800, system, messages: verlauf });
+        const stream = ki().messages.stream({ model: MODELL(), max_tokens: 4000, system, messages: verlauf });
         for await (const ev of stream) {
           if (ev.type === 'content_block_delta' && ev.delta?.type === 'text_delta') {
             antwort += ev.delta.text; ctrl.enqueue(enc.encode(ev.delta.text));
           }
         }
+        const fin = await stream.finalMessage().catch(() => null);
+        if (fin?.stop_reason === 'max_tokens') console.warn('Chat abgeschnitten', fin.usage);
         t.chat = [...(t.chat || []), { role: 'user', content: eingabe }, { role: 'assistant', content: antwort }].slice(-80);
         await speichern(t);
       } catch (e) {

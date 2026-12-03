@@ -17,7 +17,7 @@ export async function POST(req) {
   if (!bloecke.length) return fehler('Keine Fotos oder PDFs erhalten.');
   try {
     const msg = await ki().messages.create({
-      model: MODELL(), max_tokens: 3000,
+      model: MODELL(), max_tokens: 6000,
       messages: [{ role: 'user', content: [
         ...bloecke,
         { type: 'text', text: ANALYSE_PROMPT(k.name, k.profil) }

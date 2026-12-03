@@ -19,7 +19,7 @@ export async function POST(req) {
   }
   if ((t.chat || []).length < 2) return fehler('Erst ein bisschen mit Ace lernen.');
   try {
-    const msg = await ki().messages.create({ model: MODELL(), max_tokens: 800, messages: [{ role: 'user', content: ABSCHLUSS_PROMPT(k.name, k.profil, t.chat, t.reflexion) }] });
+    const msg = await ki().messages.create({ model: MODELL(), max_tokens: 2500, messages: [{ role: 'user', content: ABSCHLUSS_PROMPT(k.name, k.profil, t.chat, t.reflexion) }] });
     t.abschluss = jsonAus(textAus(msg));
     await speichern(t);
     return json({ abschluss: t.abschluss });

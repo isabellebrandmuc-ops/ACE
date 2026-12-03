@@ -43,7 +43,7 @@ export async function POST(req) {
   if (fertig) {
     await db()`delete from uploads where id = ${d.quelle}`;
     try {
-      const msg = await ki().messages.create({ model: MODELL(), max_tokens: 400, messages: [{ role: 'user', content: `${DOK_META_PROMPT(d.fach, d.art)}\n\n${inhalt.slice(0, 8000)}` }] });
+      const msg = await ki().messages.create({ model: MODELL(), max_tokens: 1200, messages: [{ role: 'user', content: `${DOK_META_PROMPT(d.fach, d.art)}\n\n${inhalt.slice(0, 8000)}` }] });
       const m = jsonAlle(textAus(msg))[0] || {};
       const titel = d.titel && d.titel !== d.art ? d.titel : String(m.titel || d.titel).slice(0, 120);
       await db()`update dokumente set titel = ${titel}, zusammenfassung = ${String(m.zusammenfassung || '').slice(0, 400)}, fach = ${d.fach || String(m.fach || '').slice(0, 40)} where id = ${d.id}`;

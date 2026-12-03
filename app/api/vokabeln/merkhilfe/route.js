@@ -18,7 +18,7 @@ export async function POST(req) {
     const zuViel = await verbrauche(k.familie_id, 'chat');
     if (zuViel) return fehler(zuViel, 429);
     try {
-      const msg = await ki().messages.create({ model: MODELL(), max_tokens: 200, messages: [{ role: 'user', content: MERKHILFE_PROMPT(v, k.profil) }] });
+      const msg = await ki().messages.create({ model: MODELL(), max_tokens: 1000, messages: [{ role: 'user', content: MERKHILFE_PROMPT(v, k.profil) }] });
       merkhilfe = textAus(msg).trim().slice(0, 300);
     } catch (e) { console.error(e); return fehler('Gerade keine Merkhilfe möglich.', 502); }
   }

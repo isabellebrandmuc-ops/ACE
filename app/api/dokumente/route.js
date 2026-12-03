@@ -68,7 +68,7 @@ export async function POST(req) {
       const inhalt = texte.map((t, i) => `--- Seite ${i + 1} ---\n${t}`).join('\n\n').slice(0, 600000);
       let meta = {};
       try {
-        const msg = await ki().messages.create({ model: MODELL(), max_tokens: 400, messages: [{ role: 'user', content: `${DOK_META_PROMPT(fach, art)}\n\n${inhalt.slice(0, 8000)}` }] });
+        const msg = await ki().messages.create({ model: MODELL(), max_tokens: 1200, messages: [{ role: 'user', content: `${DOK_META_PROMPT(fach, art)}\n\n${inhalt.slice(0, 8000)}` }] });
         meta = jsonAlle(textAus(msg))[0] || {};
       } catch (e) { console.error(e); }
       await db()`delete from uploads where id = ${quelle}`;
