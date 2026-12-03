@@ -3,6 +3,7 @@ import { useEffect, useState, useCallback } from 'react';
 import Link from 'next/link';
 import { api } from '@/lib/api';
 import TagAnsicht from '@/components/TagAnsicht';
+import { SchulKarte, BuecherKarte } from '@/components/ElternSchule';
 import { LAENDER, landCode, FERIEN, feiertage } from '@/lib/kalender';
 
 const TAGE = ['Mo', 'Di', 'Mi', 'Do', 'Fr'];
@@ -168,9 +169,11 @@ function KindBearbeiten({ kind, neuLaden, weg }) {
         </tbody></table></div>
       </div>
 
+      <BuecherKarte kindId={kind.id} />
+
       <div className="karte">
-        <h2>Bücher und Schwerpunkte</h2>
-        <div className="feld"><label htmlFor="b">Schulbücher (eine Zeile pro Fach, z. B. „Mathe: Lambacher Schweizer 7“)</label><textarea id="b" value={p.buecher || ''} onChange={(e) => setze('buecher', e.target.value)} /></div>
+        <h2>Schwerpunkte</h2>
+        {p.buecher ? <div className="feld"><label htmlFor="b">Weitere Bücher und Lektüren (Notiz)</label><textarea id="b" value={p.buecher || ''} onChange={(e) => setze('buecher', e.target.value)} /></div> : null}
         <div className="feld"><label htmlFor="f">Lücken und Schwerpunkte</label><textarea id="f" value={p.fokus || ''} onChange={(e) => setze('fokus', e.target.value)} /></div>
         <div className="feld"><label htmlFor="h">Weitere Hinweise für Ace (Was überfordert? Worauf soll Ace achten?)</label><textarea id="h" value={p.hinweise || ''} onChange={(e) => setze('hinweise', e.target.value)} /></div>
       </div>
@@ -186,10 +189,13 @@ function KindBearbeiten({ kind, neuLaden, weg }) {
         <div className="raster">
           <div className="feld"><label htmlFor="vf">Täglich Vokabeln lernen in</label><input id="vf" placeholder="Englisch, Latein" value={p.vokabelfaecher || ''} onChange={(e) => setze('vokabelfaecher', e.target.value)} /></div>
           <div className="feld"><label htmlFor="da">Dauer einer Lernsitzung (Minuten)</label><input id="da" inputMode="numeric" placeholder="30" value={p.dauer || ''} onChange={(e) => setze('dauer', e.target.value.replace(/\D/g, '').slice(0, 3))} /></div>
+          <div className="feld"><label htmlFor="fm">Fokuszeit am Stück (Minuten)</label><input id="fm" inputMode="numeric" placeholder={`leer = Alter × 2${parseInt(p.alter, 10) ? ` (${Math.max(10, Math.min(30, parseInt(p.alter, 10) * 2))})` : ''}`} value={p.fokusminuten || ''} onChange={(e) => setze('fokusminuten', e.target.value.replace(/\D/g, '').slice(0, 2))} /><span className="klein">Faustregel Alter × 2. Pass sie an, wenn dein Kind länger oder kürzer konzentriert bleibt.</span></div>
           <div className="feld"><label htmlFor="lz">Übliche Lernzeit</label><input id="lz" placeholder="z. B. nach dem Mittagessen, 15 Uhr" value={p.lernzeit || ''} onChange={(e) => setze('lernzeit', e.target.value)} /></div>
         </div>
         <div className="feld"><label htmlFor="un">Besondere Unterstützung (freiwillig)</label><textarea id="un" placeholder="z. B. Lese-Rechtschreib-Schwäche, braucht kurze Pausen" value={p.unterstuetzung || ''} onChange={(e) => setze('unterstuetzung', e.target.value)} /></div>
       </div>
+
+      <SchulKarte kindId={kind.id} p={p} setze={setze} />
 
       <div className="karte">
         <h2>Prüfungen und Termine</h2>

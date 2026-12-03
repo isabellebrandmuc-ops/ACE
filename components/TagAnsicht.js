@@ -64,6 +64,22 @@ export default function TagAnsicht({ kind }) {
             </div>
           )}
 
+          <div className="karte">
+            <div className="zeile" style={{ justifyContent: 'space-between' }}>
+              <h2 style={{ margin: 0 }}>Wochenziel und Fokus</h2>
+              <span className="zeile">{d.serie > 0 && <span className="chip gelb">{d.serie} {d.serie === 1 ? 'Lerntag' : 'Lerntage'} am Stück</span>}<span className="chip">{t?.fokusrunden || 0} Fokusrunde{(t?.fokusrunden || 0) === 1 ? '' : 'n'} à {d.fokusMinuten} Min.</span></span>
+            </div>
+            <p style={{ margin: '8px 0 0' }}>{d.wochenziel ? <>Wochenziel von {kind.name}: <b>„{d.wochenziel.ziel}“</b>{d.wochenziel.bilanz ? ` · Bilanz: ${{ geschafft: 'geschafft', teilweise: 'teilweise geschafft', nicht: 'nicht geschafft' }[d.wochenziel.bilanz.ergebnis]}${d.wochenziel.bilanz.notiz ? ` („${d.wochenziel.bilanz.notiz}“)` : ''}` : ''}</> : <span className="klein">{kind.name} hat für diese Woche noch kein Ziel gesetzt.</span>}</p>
+            {t?.reflexion && (
+              <div style={{ marginTop: 10 }}>
+                <b>Selbsteinschätzung:</b>{' '}
+                {Object.entries(t.reflexion.ampel || {}).map(([f, v]) => <span key={f} className="chip" style={{ marginRight: 4, background: { gruen: '#1b8a4b', gelb: '#f2b600', rot: '#c62828' }[v], color: v === 'gelb' ? '#1d1d3a' : '#fff' }}>{f}: {{ gruen: 'sitzt', gelb: 'wackelt', rot: 'unklar' }[v]}</span>)}
+                {t.reflexion.vorsatz && <p style={{ margin: '6px 0 0' }}>Vorsatz für morgen: „{t.reflexion.vorsatz}“</p>}
+              </div>
+            )}
+            {d.buecher?.length > 0 && <p className="klein" style={{ margin: '10px 0 0' }}>Gerade dran: {d.buecher.map((b) => `${b.fach}: ${b.aktuell || 'nicht eingestellt'}`).join(' · ')}</p>}
+          </div>
+
           {t?.abschluss && (
             <div className="karte" style={{ borderLeft: '5px solid var(--yel)' }}>
               <h2>Zusammenfassung der Sitzung</h2>

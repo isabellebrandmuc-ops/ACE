@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, useCallback } from 'react';
 import { api } from '@/lib/api';
 import AceFigur from '@/components/AceFigur';
 import FokusTimer from '@/components/FokusTimer';
+import { Wochenziel, WoSindWir, Reflexion } from '@/components/Verantwortung';
 import { TECHNIKEN } from '@/lib/techniken';
 
 const SCHNELL = [
@@ -165,9 +166,10 @@ function Heute({ d, neuLaden, auftrag, auftragErledigt, zuVokabeln }) {
     erkennung.current = r; setHoert(true); r.start();
   }
 
-  async function abschliessen() {
-    setChatStatus('Ace fasst zusammen …');
-    try { const r = await api('/api/lernen/abschluss', {}); setAbschluss(r.abschluss); setChatStatus('Gespeichert. Bis morgen!'); sag(r.abschluss.zusammenfassung || ''); }
+  const [reflektieren, setReflektieren] = useState(false);
+  async function abschliessen(reflexion) {
+    setReflektieren(false); setChatStatus('Ace fasst zusammen …');
+    try { const r = await api('/api/lernen/abschluss', reflexion ? { reflexion } : {}); setAbschluss(r.abschluss); setChatStatus('Gespeichert. Bis morgen!'); sag(r.abschluss.zusammenfassung || ''); }
     catch (e) { setChatStatus(e.message); }
   }
 
@@ -192,6 +194,8 @@ function Heute({ d, neuLaden, auftrag, auftragErledigt, zuVokabeln }) {
           <div className="chips"><span className="chip gelb">Nächster Schultag: {morgen}, {kurz(d.naechster.tag)}</span>{(d.naechster.faecher.length ? d.naechster.faecher : ['kein Stundenplan']).map((f, i) => <span key={i} className="chip">{f}</span>)}</div>
         </div>
       </div>
+
+      <Wochenziel d={d} />
 
       {plan && (
         <div className="karte plan-karte">
@@ -239,7 +243,9 @@ function Heute({ d, neuLaden, auftrag, auftragErledigt, zuVokabeln }) {
         )}
       </div>
 
-      <FokusTimer />
+      <FokusTimer minuten={d.fokus?.minuten || 25} runden={d.fokus?.runden || 0} />
+
+      <WoSindWir buecher={d.buecher} />
 
       <div className="karte">
         <h2><span className="nr">2</span>Mit Ace lernen</h2>
@@ -257,9 +263,10 @@ function Heute({ d, neuLaden, auftrag, auftragErledigt, zuVokabeln }) {
         <div className="zeile" style={{ marginTop: 10 }}>
           {kannVorlesen && <button className="rand" onClick={() => { if (vorlesen) speechSynthesis.cancel(); setVorlesen(!vorlesen); }}>Vorlesen: {vorlesen ? 'an' : 'aus'}</button>}
           <label className="btn rand" style={{ display: 'inline-flex', alignItems: 'center', border: '2px solid var(--blue)', color: 'var(--blue)', background: 'transparent', borderRadius: 12, padding: '8px 14px', fontWeight: 800, cursor: 'pointer', minHeight: 44 }}>Material-Foto<input type="file" accept="image/*" multiple hidden onChange={(e) => { materialHoch(e.target.files); e.target.value = ''; }} /></label>
-          <button className="rand" disabled={chat.length < 2 || beschaeftigt} onClick={abschliessen}>Sitzung abschließen</button>
+          <button className="rand" disabled={chat.length < 2 || beschaeftigt || reflektieren} onClick={() => setReflektieren(true)}>Sitzung abschließen</button>
           <span className="status">{chatStatus || matStatus}</span>
         </div>
+        {reflektieren && <Reflexion faecher={[...(analyse?.faecher || []).map((f) => f.fach), ...(d.heute.faecher || [])]} beschaeftigt={beschaeftigt} onFertig={abschliessen} abbrechen={() => setReflektieren(false)} />}
       </div>
     </>
   );

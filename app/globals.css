@@ -89,3 +89,19 @@ label{font-weight:600;font-size:14px;display:block;margin-bottom:2px}
 .klein-btn{min-height:36px;padding:4px 12px;font-size:14px;flex:none}
 .fortschritt{height:10px;background:var(--grid);border-radius:99px;overflow:hidden;margin-top:10px}
 .fortschritt span{display:block;height:100%;background:var(--yel);transition:width .4s}
+
+/* v8: Verantwortung */
+.wochenziel { font-size: 1.1rem; font-weight: 800; margin: 8px 0; }
+.runden { display: flex; gap: 6px; margin-top: 8px; }
+.runden span { width: 14px; height: 14px; border-radius: 50%; background: var(--yellow, #ffd23f); border: 2px solid var(--ink, #1d1d3a); }
+.buchzeile { display: grid; gap: 4px; margin: 10px 0; }
+.reflexion { margin-top: 14px; padding: 14px; border-radius: 14px; background: rgba(0,0,0,.03); border: 2px dashed var(--blue, #3d5afe); }
+.reflexion h3 { margin-top: 0; }
+.ampelzeile { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 8px 0; flex-wrap: wrap; }
+.ampel { display: flex; gap: 6px; }
+.amp { min-height: 40px; padding: 6px 10px; border-radius: 10px; background: transparent; border: 2px solid currentColor; font-weight: 800; }
+.amp.gruen { color: #1b8a4b; } .amp.gelb { color: #b07a00; } .amp.rot { color: #c62828; }
+.amp.an.gruen { background: #1b8a4b; color: #fff; } .amp.an.gelb { background: #f2b600; color: #1d1d3a; } .amp.an.rot { background: #c62828; color: #fff; }
+.noten { width: 100%; border-collapse: collapse; font-size: .92rem; }
+.noten th, .noten td { text-align: left; padding: 6px 8px; border-bottom: 1px solid rgba(0,0,0,.08); }
+.fotoknopf { display: inline-flex; align-items: center; border: 2px solid var(--blue); color: var(--blue); background: transparent; border-radius: 12px; padding: 8px 14px; font-weight: 800; cursor: pointer; min-height: 44px; }

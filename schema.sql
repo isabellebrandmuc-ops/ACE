@@ -85,3 +85,27 @@ alter table familien add column if not exists tagesupdate_mail boolean not null 
 -- Version 7: Tagesplan
 alter table lerntage add column if not exists aufgaben jsonb not null default '{}'::jsonb;
 alter table vokabeln add column if not exists zuletzt_geuebt text;
+
+-- Version 8: Verantwortung, Fokus, Schulbücher
+alter table lerntage add column if not exists reflexion jsonb;
+alter table lerntage add column if not exists fokusrunden int not null default 0;
+
+create table if not exists wochenziele (
+  kind_id uuid not null references kinder(id) on delete cascade,
+  woche text not null,
+  ziel text not null,
+  bilanz jsonb,
+  erstellt_am timestamptz not null default now(),
+  primary key (kind_id, woche)
+);
+
+create table if not exists buecher (
+  id uuid primary key default gen_random_uuid(),
+  kind_id uuid not null references kinder(id) on delete cascade,
+  fach text not null default '',
+  titel text not null default '',
+  kapitel jsonb not null default '[]'::jsonb,
+  aktuell text not null default '',
+  aktualisiert_am timestamptz not null default now()
+);
+create index if not exists buecher_kind on buecher(kind_id);

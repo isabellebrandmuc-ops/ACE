@@ -4,6 +4,8 @@ import { lerntag, faelligeVokabeln } from '@/lib/lerntag';
 import { heute, wochentag, WT_LANG } from '@/lib/zeit';
 import { plan, anstehendePruefungen, kalenderInfo } from '@/lib/ai';
 import { tagesplan } from '@/lib/tagesplan';
+import { fokusMinuten, serie, wochenziel, letzteWochenziel, buecher } from '@/lib/verantwortung';
+import { wochentag as wt } from '@/lib/zeit';
 
 export async function GET() {
   const k = await aktuellesKind();
@@ -18,6 +20,13 @@ export async function GET() {
     lerntag: { analyse: tag.analyse, erledigt: tag.erledigt, chat: tag.chat, abschluss: tag.abschluss },
     faellig: await faelligeVokabeln(k.id, t),
     tagesplan: await tagesplan(k, tag, t),
-    pruefungen: anstehendePruefungen(k.profil, t, 14)
+    pruefungen: anstehendePruefungen(k.profil, t, 14),
+    fokus: { minuten: fokusMinuten(k.profil), runden: tag.fokusrunden || 0 },
+    reflexion: tag.reflexion,
+    serie: await serie(k, t),
+    wochenziel: await wochenziel(k, t),
+    letztesWochenziel: await letzteWochenziel(k, t),
+    bilanzZeit: ['Fr', 'Sa', 'So'].includes(wt(t)),
+    buecher: (await buecher(k)).map((b) => ({ id: b.id, fach: b.fach, titel: b.titel, aktuell: b.aktuell, kapitel: (b.kapitel || []).map((x) => `${x.nr} ${x.titel}`.trim()) }))
   });
 }
