@@ -1,3 +1,4 @@
+import { vokabelRegeln } from '@/lib/vokabelregeln';
 import { db } from '@/lib/db';
 import { json, fehler } from '@/lib/auth';
 import { aktuellesKind } from '@/lib/zugriff';
@@ -7,7 +8,7 @@ export async function GET() {
   const k = await aktuellesKind();
   if (!k) return fehler('Nicht angemeldet', 401);
   const vokabeln = await db()`select id, fach, wort, bedeutung, kasten, faellig, merkhilfe from vokabeln where kind_id = ${k.id} order by erstellt_am desc limit 2000`;
-  return json({ vokabeln, heute: heute() });
+  return json({ vokabeln, heute: heute(), regeln: vokabelRegeln(k.profil) });
 }
 export async function POST(req) {
   const k = await aktuellesKind();

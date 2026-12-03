@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { api } from '@/lib/api';
 import TagAnsicht from '@/components/TagAnsicht';
 import { SchulKarte, BuecherKarte } from '@/components/ElternSchule';
+import { STANDARD_REGELN } from '@/lib/vokabelregeln';
 import { LAENDER, landCode, FERIEN, feiertage } from '@/lib/kalender';
 
 const TAGE = ['Mo', 'Di', 'Mi', 'Do', 'Fr'];
@@ -191,6 +192,12 @@ function KindBearbeiten({ kind, neuLaden, weg }) {
           <div className="feld"><label htmlFor="da">Dauer einer Lernsitzung (Minuten)</label><input id="da" inputMode="numeric" placeholder="30" value={p.dauer || ''} onChange={(e) => setze('dauer', e.target.value.replace(/\D/g, '').slice(0, 3))} /></div>
           <div className="feld"><label htmlFor="fm">Fokuszeit am Stück (Minuten)</label><input id="fm" inputMode="numeric" placeholder={`leer = Alter × 2${parseInt(p.alter, 10) ? ` (${Math.max(10, Math.min(30, parseInt(p.alter, 10) * 2))})` : ''}`} value={p.fokusminuten || ''} onChange={(e) => setze('fokusminuten', e.target.value.replace(/\D/g, '').slice(0, 2))} /><span className="klein">Faustregel Alter × 2. Pass sie an, wenn dein Kind länger oder kürzer konzentriert bleibt.</span></div>
           <div className="feld"><label htmlFor="lz">Übliche Lernzeit</label><input id="lz" placeholder="z. B. nach dem Mittagessen, 15 Uhr" value={p.lernzeit || ''} onChange={(e) => setze('lernzeit', e.target.value)} /></div>
+        </div>
+        <div className="feld">
+          <label htmlFor="vr">Worauf es beim Vokabellernen ankommt</label>
+          <textarea id="vr" rows={4} placeholder={'Eine Zeile pro Fach, z. B.\nLatein: Bei Verben alle Stammformen (vertere, verto, verti, versum), bei Nomen Genitiv und Geschlecht (carmen, carminis, n.)'} value={p.vokabelregeln || ''} onChange={(e) => setze('vokabelregeln', e.target.value)} />
+          <span className="klein">Ace fragt die Vokabeln nur als gewusst ab, wenn diese Formen stimmen, und übernimmt sie so aus den Heftfotos. Leer lassen = Standard: {Object.entries(STANDARD_REGELN).filter(([f]) => (p.vokabelfaecher || '').toLowerCase().includes(f.toLowerCase().slice(0, 3))).map(([f, r]) => `${f}: ${r}`).join(' ') || 'keine'}</span>
+          {!p.vokabelregeln && <div><button type="button" className="rand klein-btn" style={{ marginTop: 6 }} onClick={() => setze('vokabelregeln', Object.entries(STANDARD_REGELN).filter(([f]) => (p.vokabelfaecher || 'Englisch, Latein').toLowerCase().includes(f.toLowerCase().slice(0, 3))).map(([f, r]) => `${f}: ${r}`).join('\n'))}>Standard übernehmen und anpassen</button></div>}
         </div>
         <div className="feld"><label htmlFor="un">Besondere Unterstützung (freiwillig)</label><textarea id="un" placeholder="z. B. Lese-Rechtschreib-Schwäche, braucht kurze Pausen" value={p.unterstuetzung || ''} onChange={(e) => setze('unterstuetzung', e.target.value)} /></div>
       </div>

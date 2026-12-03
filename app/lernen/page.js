@@ -282,8 +282,9 @@ function Vokabeln({ neuLaden, startFach }) {
   const [fehler, setFehler] = useState('');
   const [merkStatus, setMerkStatus] = useState('');
   const [eigene, setEigene] = useState(null);
+  const [regeln, setRegeln] = useState([]);
   const laden = useCallback(() => api('/api/vokabeln').then((r) => {
-    setListe(r.vokabeln); setHeute(r.heute);
+    setListe(r.vokabeln); setHeute(r.heute); setRegeln(r.regeln || []);
     if (startFach) { const f = [...new Set(r.vokabeln.map((v) => v.fach))].find((x) => (x || '').toLowerCase().startsWith(startFach.toLowerCase().slice(0, 3))); if (f) setFach(f); }
   }).catch((e) => setFehler(e.message)), []);
   useEffect(() => { laden(); }, [laden]);
@@ -292,6 +293,8 @@ function Vokabeln({ neuLaden, startFach }) {
   const faecher = [...new Set(liste.map((v) => v.fach).filter(Boolean))].sort();
   const faellig = liste.filter((v) => v.faellig <= heute && (!fach || v.fach === fach));
   const karte = faellig[0];
+  const regel = (f) => regeln.filter((x) => !x.fach || (f || '').toLowerCase().startsWith(x.fach.toLowerCase().slice(0, 3))).map((x) => x.regel).join(' ');
+  const istLatein = (neu.fach || '').toLowerCase().startsWith('lat');
 
   async function bewerten(gewusst) {
     const r = await api('/api/vokabeln/bewerten', { id: karte.id, gewusst });
@@ -323,6 +326,7 @@ function Vokabeln({ neuLaden, startFach }) {
         <div className="vkarte">
           <div className="klein">{faellig.length ? `${faellig.length} fällig` : ''}</div>
           <div className="vwort">{karte ? (richtung ? karte.bedeutung : karte.wort) : 'Alles gelernt für heute!'}</div>
+          {karte && regel(karte.fach) && !offen && <div className="klein vregel">Denk dran: {regel(karte.fach)}</div>}
           <div className="vantwort">{karte && offen ? (richtung ? karte.wort : karte.bedeutung) : ''}</div>
           {karte && offen && (
             <div className="merk">
@@ -345,9 +349,10 @@ function Vokabeln({ neuLaden, startFach }) {
         <h2>Neue Vokabel</h2>
         <div className="raster">
           <div><label htmlFor="nf">Fach</label><input id="nf" value={neu.fach} placeholder="Englisch" onChange={(e) => setNeu({ ...neu, fach: e.target.value })} /></div>
-          <div><label htmlFor="nw">Wort</label><input id="nw" value={neu.wort} placeholder="to borrow" onChange={(e) => setNeu({ ...neu, wort: e.target.value })} /></div>
-          <div><label htmlFor="nb">Bedeutung</label><input id="nb" value={neu.bedeutung} placeholder="ausleihen" onChange={(e) => setNeu({ ...neu, bedeutung: e.target.value })} /></div>
+          <div><label htmlFor="nw">Wort</label><input id="nw" value={neu.wort} placeholder={istLatein ? 'vertere, verto, verti, versum' : 'to borrow'} onChange={(e) => setNeu({ ...neu, wort: e.target.value })} /></div>
+          <div><label htmlFor="nb">Bedeutung</label><input id="nb" value={neu.bedeutung} placeholder={istLatein ? 'drehen, wenden' : 'ausleihen'} onChange={(e) => setNeu({ ...neu, bedeutung: e.target.value })} /></div>
         </div>
+        {neu.fach && regel(neu.fach) && <p className="klein" style={{ margin: '8px 0 0' }}>Bitte alle Formen mit eintragen: {regel(neu.fach)}</p>}
         <div className="zeile" style={{ marginTop: 10 }}><button>Hinzufügen</button></div>
       </form>
       <div className="karte">

@@ -105,3 +105,4 @@ label{font-weight:600;font-size:14px;display:block;margin-bottom:2px}
 .noten { width: 100%; border-collapse: collapse; font-size: .92rem; }
 .noten th, .noten td { text-align: left; padding: 6px 8px; border-bottom: 1px solid rgba(0,0,0,.08); }
 .fotoknopf { display: inline-flex; align-items: center; border: 2px solid var(--blue); color: var(--blue); background: transparent; border-radius: 12px; padding: 8px 14px; font-weight: 800; cursor: pointer; min-height: 44px; }
+.vregel { margin: 6px auto 0; max-width: 34em; text-align: center; }
