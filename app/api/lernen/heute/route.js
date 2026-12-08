@@ -17,6 +17,7 @@ export async function GET() {
     heute: { tag: t, wt: WT_LANG[wochentag(t)], faecher: kal.frei ? [] : plan(k.profil, t), frei: kal.frei },
     ferien: kal.ferien, ferienInTagen: kal.ferienInTagen,
     naechster: { tag: n, wt: WT_LANG[wochentag(n)], faecher: plan(k.profil, n) },
+    stundenplan: k.profil?.plan || {},
     lerntag: { analyse: tag.analyse, erledigt: tag.erledigt, chat: tag.chat, abschluss: tag.abschluss },
     faellig: await faelligeVokabeln(k.id, t),
     tagesplan: await tagesplan(k, tag, t),

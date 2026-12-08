@@ -143,3 +143,8 @@ button.gelb{box-shadow:0 3px 0 #8fb514}
 .meldung.ok{color:var(--mint)}
 .tabs button,.tabs button:not(.rand){background:transparent!important;box-shadow:none!important;color:#fff}
 .tabs button.an{background:var(--bg)!important;color:var(--blue)!important}
+.morgenplan{list-style:none;padding:0;margin:8px 0 12px;display:grid;gap:6px}
+.morgenplan li{display:flex;gap:10px;align-items:center;padding:8px 12px;border-radius:12px;background:light-dark(#f3f0ff,#211c3d)}
+.morgenplan .std{min-width:44px;font-weight:800;color:var(--blue)}
+.stundentabelle td.markiert,.stundentabelle th.markiert{background:light-dark(#f2fcd6,#2a3314);font-weight:800}
+.stundentabelle td.heute,.stundentabelle th.heute{opacity:.6}

@@ -5,6 +5,7 @@ import AceFigur from '@/components/AceFigur';
 import FokusTimer from '@/components/FokusTimer';
 import { Wochenziel, WoSindWir, Reflexion } from '@/components/Verantwortung';
 import Faecher from '@/components/Faecher';
+import Stundenplan from '@/components/Stundenplan';
 import { TECHNIKEN } from '@/lib/techniken';
 import { dateienVorbereiten, istPdf, ANNEHMEN } from '@/lib/dateien';
 
@@ -212,6 +213,8 @@ function Heute({ d, neuLaden, auftrag, auftragErledigt, zuVokabeln }) {
 
       <Wochenziel d={d} />
 
+      <Stundenplan plan={d.stundenplan} naechster={d.naechster} heute={d.heute} onVorbereiten={() => { document.getElementById('chat-karte')?.scrollIntoView({ behavior: 'smooth' }); senden('Bereite mich auf den nächsten Schultag vor. Geh mit mir jedes Fach durch: Was war in der letzten Stunde dran, was soll ich mir nochmal durchlesen oder wiederholen, was muss in die Tasche?'); }} />
+
       {plan && (
         <div className="karte plan-karte">
           <div className="zeile" style={{ justifyContent: 'space-between' }}>
@@ -273,7 +276,7 @@ function Heute({ d, neuLaden, auftrag, auftragErledigt, zuVokabeln }) {
 
       <WoSindWir buecher={d.buecher} />
 
-      <div className="karte">
+      <div className="karte" id="chat-karte">
         <h2><span className="nr">2</span>Mit Ace lernen</h2>
         <p className="hinweis">Tipp auf einen Schritt oder schreib bzw. sprich einfach los. Deine Eltern können sehen, woran du mit Ace arbeitest.</p>
         <div className="schnell">{SCHNELL.map(([l, t, v]) => <button key={l} className="gelb" disabled={beschaeftigt} onClick={() => senden(t, v)}>{l}</button>)}</div>
