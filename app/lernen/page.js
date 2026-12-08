@@ -106,6 +106,7 @@ function Heute({ d, neuLaden, auftrag, auftragErledigt, zuVokabeln }) {
     const fs = [...dateien].slice(0, 4); if (!fs.length) return;
     setMatStatus('Ace liest dein Material …');
     try {
+      if (fs.length > 4) setMatStatus(`Ace liest die ersten 4 von ${fs.length}. Die restlichen bitte danach – oder im Tab „Fächer“ hochladen, dort gehen beliebig viele.`);
       const inhalt = await dateienVorbereiten(fs, { maxDateien: 4, fortschritt: setMatStatus });
       setMatStatus('Ace liest dein Material …');
       const r = await api('/api/lernen/material', inhalt);
@@ -249,7 +250,7 @@ function Heute({ d, neuLaden, auftrag, auftragErledigt, zuVokabeln }) {
       <div className="karte" id="fotos-karte">
         <h2><span className="nr">1</span>Heftfotos von heute</h2>
         <p className="hinweis">Alle Hefteinträge von heute und die Seite im Hausaufgabenheft, bis zu 6 Fotos. Die Fotos werden nur ausgewertet, nicht gespeichert.</p>
-        <label className="ablage">Fotos aufnehmen oder auswählen<input type="file" accept={ANNEHMEN} multiple onChange={(e) => { setFotos([...e.target.files].slice(0, 6)); setFotoStatus(''); }} /></label>
+        <label className="ablage">Fotos aufnehmen oder auswählen<input type="file" accept={ANNEHMEN} multiple onChange={(e) => { const alle = [...e.target.files]; setFotos(alle.slice(0, 6)); setFotoStatus(alle.length > 6 ? `Du hast ${alle.length} Fotos gewählt. Ace nimmt 6 pro Durchgang: erst diese 6 auswerten, dann die restlichen ${alle.length - 6}.` : ''); }} /></label>
         <div className="vorschau">{fotos.map((f, i) => istPdf(f) ? <span key={i} className="pdfchip">PDF: {f.name}</span> : <img key={i} src={URL.createObjectURL(f)} alt={`Foto ${i + 1}`} />)}</div>
         <div className="zeile"><button disabled={!fotos.length || fotoStatus === 'Ace liest dein Heft …' || fotoStatus.startsWith('Lade ')} onClick={auswerten}>Fotos auswerten</button><span className="status">{fotoStatus}</span></div>
         {analyse && (

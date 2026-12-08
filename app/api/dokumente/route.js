@@ -45,6 +45,13 @@ export async function POST(req) {
     await db()`update dokumente set fach = ${fach}, art = ${art}, titel = ${String(body.titel || '').slice(0, 120)} where id = ${body.id} and kind_id = ${w.k.id}`;
     return json({ ok: true });
   }
+  // Fertiger Text (z. B. abgetippt): direkt speichern, ohne KI
+  if (typeof body.text === 'string' && body.text.trim().length > 20) {
+    const [r] = await db()`insert into dokumente (kind_id, fach, art, titel, zusammenfassung, inhalt, von)
+      values (${w.k.id}, ${fach}, ${art}, ${String(body.titel || art).slice(0, 120)}, ${String(body.zusammenfassung || '').slice(0, 400)}, ${body.text.trim().slice(0, 600000)}, ${w.von})
+      returning id, fach, art, titel, zusammenfassung, von, erstellt_am, seiten, status`;
+    return json({ dokument: r });
+  }
   const [n] = await db()`select count(*)::int as n from dokumente where kind_id = ${w.k.id}`;
   if (n.n >= 500) return fehler('Höchstens 500 Unterlagen pro Kind. Bitte alte löschen.');
   const zuViel = await verbrauche(w.fid, w.von === 'eltern' ? 'scans' : 'fotos');
@@ -84,8 +91,15 @@ export async function POST(req) {
     return json({ dokument: r, weiter: { id: r.id, seiten } });
   }
 
-  const bloecke = await anhangBloecke(body, w.fid, 8);
+  const bloecke = await anhangBloecke(body, w.fid, 6);
   if (!bloecke.length) return fehler('Keine Fotos oder PDFs erhalten.');
+  // Weitere Fotos an eine bestehende Unterlage anhängen
+  let ziel = null;
+  if (body.anhaengen) {
+    if (!/^[0-9a-f-]{36}$/i.test(String(body.anhaengen))) return fehler('Ungültig');
+    [ziel] = await db()`select id, inhalt from dokumente where id = ${body.anhaengen} and kind_id = ${w.k.id}`;
+    if (!ziel) return fehler('Unterlage nicht gefunden', 404);
+  }
   try {
     const msg = await ki().messages.create({ model: MODELL(), max_tokens: 6000, messages: [{ role: 'user', content: [...bloecke, { type: 'text', text: DOKUMENT_PROMPT(w.k.name, w.k.profil, fach, art) }] }] });
     const text = textAus(msg);
@@ -93,6 +107,11 @@ export async function POST(req) {
     const meta = jsonAlle(kopf)[0] || {};
     const d = { ...meta, inhalt: (rest.length ? rest.join('\n') : (meta.inhalt || kopf)).trim() };
     if (d.inhalt.length < 20) throw new Error('Leere Antwort: ' + text.slice(0, 200));
+    if (ziel) {
+      const [r] = await db()`update dokumente set inhalt = ${`${ziel.inhalt}\n\n${d.inhalt}`.slice(0, 600000)} where id = ${ziel.id}
+        returning id, fach, art, titel, zusammenfassung, von, erstellt_am, seiten, status`;
+      return json({ dokument: r });
+    }
     const [r] = await db()`insert into dokumente (kind_id, fach, art, titel, zusammenfassung, inhalt, von)
       values (${w.k.id}, ${fach || String(d.fach || '').slice(0, 40)}, ${art}, ${String(body.titel || d.titel || art).slice(0, 120)}, ${String(d.zusammenfassung || '').slice(0, 400)}, ${String(d.inhalt || '').slice(0, 60000)}, ${w.von})
       returning id, fach, art, titel, zusammenfassung, von, erstellt_am, seiten, status`;

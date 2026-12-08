@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { api } from '@/lib/api';
-import { dateienVorbereiten, ANNEHMEN } from '@/lib/dateien';
+import { dateienVorbereiten, ANNEHMEN, istPdf } from '@/lib/dateien';
 
 const datum = (ts) => new Intl.DateTimeFormat('de-DE', { timeZone: 'Europe/Berlin', day: 'numeric', month: 'numeric', year: '2-digit' }).format(new Date(ts));
 const gleich = (a, b) => String(a || '').toLowerCase().replace(/[^a-zäöüß]/g, '').slice(0, 4) === String(b || '').toLowerCase().replace(/[^a-zäöüß]/g, '').slice(0, 4);
@@ -26,16 +26,36 @@ export default function Faecher({ kindId, ueben }) {
 
   async function hoch(dateien) {
     if (!dateien.length || !fach) return;
+    const liste = [...dateien], pdfs = liste.filter(istPdf), bilder = liste.filter((f) => !istPdf(f));
+    const melde = (text) => setMeldung({ art: 'laeuft', text });
+    const fertig = [];
     try {
-      const inhalt = await dateienVorbereiten(dateien, { maxDateien: 8, fortschritt: (text) => setMeldung({ art: 'laeuft', text }) });
-      setMeldung({ art: 'laeuft', text: 'Ace liest die Unterlage … das dauert bis zu einer Minute.' });
-      const r = await api(`/api/dokumente${q}`, { fach, art, titel: titel.trim(), ...inhalt });
+      // Jedes PDF einzeln (wird komplett gelesen)
+      for (const [i, f] of pdfs.entries()) {
+        const inhalt = await dateienVorbereiten([f], { fortschritt: melde });
+        melde(`PDF ${i + 1} von ${pdfs.length}: Ace liest „${f.name}“ …`);
+        const r = await api(`/api/dokumente${q}`, { fach, art, titel: titel.trim(), ...inhalt });
+        if (r.weiter) await weiterlesen(r.weiter.id, 0, r.weiter.seiten, true);
+        fertig.push(r.dokument.titel);
+      }
+      // Fotos in Gruppen zu 6, alle in EINE Unterlage
+      let dokId = null, dokTitel = '';
+      for (let i = 0; i < bilder.length; i += 6) {
+        const gruppe = bilder.slice(i, i + 6);
+        melde(`Fotos ${i + 1}–${i + gruppe.length} von ${bilder.length}: Ace liest … (bis zu einer Minute pro Gruppe)`);
+        const inhalt = await dateienVorbereiten(gruppe, { maxDateien: 6 });
+        const r = await api(`/api/dokumente${q}`, { fach, art, titel: titel.trim(), anhaengen: dokId || undefined, ...inhalt });
+        dokId = r.dokument.id; dokTitel = r.dokument.titel;
+      }
+      if (dokId) fertig.push(`${dokTitel} (${bilder.length} Foto${bilder.length > 1 ? 's' : ''})`);
       setTitel(''); await laden();
-      if (r.weiter) { await weiterlesen(r.weiter.id, 0, r.weiter.seiten); return; }
-      setMeldung({ art: 'ok', text: `Gespeichert in ${fach}: ${r.dokument.titel}${r.dokument.seiten ? ` (${r.dokument.seiten} Seiten, komplett)` : ''}` });
-    } catch (e) { setMeldung({ art: 'fehler', text: e.message }); }
+      setMeldung({ art: 'ok', text: `Alles gespeichert in ${fach}: ${fertig.join(' · ')}` });
+    } catch (e) {
+      await laden();
+      setMeldung({ art: 'fehler', text: `${e.message}${fertig.length ? ` Schon gespeichert: ${fertig.join(' · ')}.` : ''}` });
+    }
   }
-  async function weiterlesen(id, gelesen, seiten) {
+  async function weiterlesen(id, gelesen, seiten, still = false) {
     let g = gelesen;
     while (true) {
       setMeldung({ art: 'laeuft', text: `Eingescanntes PDF: Ace liest Seite ${g + 1}–${Math.min(seiten, g + 4)} von ${seiten} … Bitte die Seite offen lassen.` });
@@ -43,6 +63,7 @@ export default function Faecher({ kindId, ueben }) {
       g = r.gelesen;
       if (r.fertig) break;
     }
+    if (still) return;
     await laden();
     setMeldung({ art: 'ok', text: `Fertig: alle ${seiten} Seiten gelesen und gespeichert.` });
   }
@@ -97,7 +118,7 @@ export default function Faecher({ kindId, ueben }) {
           <div className="zeile" style={{ marginTop: 10 }}>
             <label className="btn rand fotoknopf">In {fach} hochladen (Foto oder PDF)<input type="file" accept={ANNEHMEN} multiple hidden onChange={(e) => { hoch(e.target.files); e.target.value = ''; }} /></label>
           </div>
-          <p className="klein">Mehrere Fotos auf einmal werden zu einer Unterlage. PDFs liest Ace komplett, auch dicke (bis 300 Seiten). Eingescannte PDFs dauern länger, etwa eine halbe Minute pro 4 Seiten. Gespeichert wird der Text, nicht die Datei.</p>
+          <p className="klein">Du kannst beliebig viele Fotos auf einmal wählen; sie werden zu einer Unterlage. PDFs liest Ace komplett, auch dicke (bis 300 Seiten). Eingescannte PDFs dauern länger, etwa eine halbe Minute pro 4 Seiten. Gespeichert wird der Text, nicht die Datei.</p>
         </>
       )}
       {ohneFach.length > 0 && <p className="klein">{ohneFach.length} Unterlage(n) ohne Fach – bitte zuordnen.</p>}
