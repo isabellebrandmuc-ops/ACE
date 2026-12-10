@@ -3,6 +3,8 @@ import { aktuellesKind } from '@/lib/zugriff';
 import { verbrauche } from '@/lib/limit';
 import { lerntag, speichern } from '@/lib/lerntag';
 import { tagesplan } from '@/lib/tagesplan';
+import { punkteFuerPlan, punkteStand } from '@/lib/punkte';
+import { heute as heuteTag } from '@/lib/zeit';
 import { anleitungErstellen, stempel } from '@/lib/anleitung';
 
 export const maxDuration = 60;
@@ -19,5 +21,7 @@ export async function POST(req) {
     try { t.anleitung = await anleitungErstellen(k, t); await speichern(t); }
     catch (e) { console.error(e); return fehler('Ace konnte den Plan gerade nicht ausarbeiten. Bitte nochmal versuchen.', 502); }
   }
-  return json({ tagesplan: await tagesplan(k, t) });
+  const plan = await tagesplan(k, t);
+  await punkteFuerPlan(k, plan, heuteTag());
+  return json({ tagesplan: plan, punkte: await punkteStand(k.id) });
 }

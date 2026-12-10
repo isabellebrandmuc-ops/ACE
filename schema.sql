@@ -145,3 +145,57 @@ alter table dokumente add column if not exists seiten int not null default 0;
 alter table dokumente add column if not exists status text not null default 'fertig';
 alter table dokumente add column if not exists quelle uuid;
 alter table dokumente add column if not exists gelesen int not null default 0;
+
+-- v14: Noten, Familienpunkte, Belohnungen, weitere Elternteile, Hausaufgaben-Check
+create table if not exists noten (
+  id uuid primary key default gen_random_uuid(),
+  kind_id uuid not null references kinder(id) on delete cascade,
+  fach text not null,
+  art text not null default 'Ex',
+  note numeric(3,1) not null,
+  datum date not null default current_date,
+  thema text not null default '',
+  von text not null default 'kind',
+  erstellt_am timestamptz not null default now()
+);
+create index if not exists noten_kind on noten(kind_id, fach);
+create table if not exists punkte (
+  id uuid primary key default gen_random_uuid(),
+  kind_id uuid not null references kinder(id) on delete cascade,
+  tag date not null default current_date,
+  grund text not null,
+  punkte int not null,
+  erstellt_am timestamptz not null default now(),
+  unique (kind_id, tag, grund)
+);
+create table if not exists belohnungen (
+  id uuid primary key default gen_random_uuid(),
+  familie_id uuid not null references familien(id) on delete cascade,
+  titel text not null,
+  kosten int not null,
+  aktiv boolean not null default true,
+  erstellt_am timestamptz not null default now()
+);
+create table if not exists einloesungen (
+  id uuid primary key default gen_random_uuid(),
+  kind_id uuid not null references kinder(id) on delete cascade,
+  belohnung_id uuid references belohnungen(id) on delete set null,
+  titel text not null,
+  kosten int not null,
+  status text not null default 'offen',
+  erstellt_am timestamptz not null default now()
+);
+create table if not exists eltern (
+  id uuid primary key default gen_random_uuid(),
+  familie_id uuid not null references familien(id) on delete cascade,
+  email text unique not null,
+  pw_hash text not null,
+  erstellt_am timestamptz not null default now()
+);
+create table if not exists einladungen (
+  token text primary key,
+  familie_id uuid not null references familien(id) on delete cascade,
+  gueltig_bis timestamptz not null
+);
+alter table lerntage add column if not exists hausaufgaben jsonb;
+alter table kinder add column if not exists zielnoten jsonb not null default '{}'::jsonb;

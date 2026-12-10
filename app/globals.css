@@ -148,3 +148,22 @@ button.gelb{box-shadow:0 3px 0 #8fb514}
 .morgenplan .std{min-width:44px;font-weight:800;color:var(--blue)}
 .stundentabelle td.markiert,.stundentabelle th.markiert{background:light-dark(#f2fcd6,#2a3314);font-weight:800}
 .stundentabelle td.heute,.stundentabelle th.heute{opacity:.6}
+.segment{display:flex;gap:0;border:2px solid var(--blue);border-radius:14px;overflow:hidden}
+.segment button{flex:1;border-radius:0!important;background:transparent!important;color:var(--blue)!important;box-shadow:none!important;min-height:42px}
+.segment button.an{background:var(--blue)!important;color:#fff!important}
+.voktabelle td{vertical-align:top}
+.voktabelle td:first-child{width:55%}
+button.verdeckt{color:var(--mute);font-style:italic;text-decoration:underline dotted}
+.check-karte{border:3px solid var(--yel)}
+.ha-fach{padding:10px 0;border-bottom:1px solid var(--line)}
+.punktestand{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin:10px 0}
+.punktestand .zahl{font-size:2.2rem;font-weight:900;background:var(--verlauf);-webkit-background-clip:text;background-clip:text;color:transparent}
+.belohnungen{list-style:none;padding:0;margin:6px 0}
+.belohnungen li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}
+.notenchip{display:inline-block;min-width:46px;text-align:center;padding:3px 8px;border-radius:10px;font-weight:900}
+.notenchip.gut{background:light-dark(#e7f6ec,#12301f);color:light-dark(#1b6b3a,#8ee0ab)}
+.notenchip.mittel{background:light-dark(#fff6d6,#3a3214);color:light-dark(#8a6400,#f2cf5b)}
+.notenchip.schlecht{background:light-dark(#fdecea,#3a1714);color:var(--red)}
+.tabs{overflow-x:auto;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+@media(max-width:640px){.tabs{gap:2px}.tabs button{padding:9px 9px;font-size:14px;white-space:nowrap}}

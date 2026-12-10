@@ -6,6 +6,9 @@ import TagAnsicht from '@/components/TagAnsicht';
 import { SchulKarte, BuecherKarte } from '@/components/ElternSchule';
 import { STANDARD_REGELN } from '@/lib/vokabelregeln';
 import Faecher from '@/components/Faecher';
+import Noten from '@/components/Noten';
+import Punkte from '@/components/Punkte';
+import ElternZugang from '@/components/ElternZugang';
 import { LAENDER, landCode, FERIEN, feiertage } from '@/lib/kalender';
 
 const TAGE = ['Mo', 'Di', 'Mi', 'Do', 'Fr'];
@@ -72,10 +75,12 @@ export default function ElternKonto() {
             {kind && (
               <div className="kinder" style={{ marginBottom: 12 }}>
                 <button className={ansicht === 'heute' ? 'an' : 'rand'} onClick={() => setAnsicht('heute')}>Was {kind.name} lernt</button>
+                <button className={ansicht === 'noten' ? 'an' : 'rand'} onClick={() => setAnsicht('noten')}>Noten und Punkte</button>
                 <button className={ansicht === 'einrichten' ? 'an' : 'rand'} onClick={() => setAnsicht('einrichten')}>Einrichten und Berichte</button>
               </div>
             )}
             {kind && ansicht === 'heute' && <TagAnsicht key={kind.id} kind={kind} />}
+            {kind && ansicht === 'noten' && <><Punkte key={'p' + kind.id} kindId={kind.id} kindName={kind.name} /><Noten key={'n' + kind.id} kindId={kind.id} /></>}
             {kind && ansicht === 'einrichten' && mail !== null && (
               <div className="karte">
                 <h2>E-Mails an dich</h2>
@@ -87,6 +92,7 @@ export default function ElternKonto() {
                 ))}
               </div>
             )}
+            {kind && ansicht === 'einrichten' && <ElternZugang />}
             {kind && ansicht === 'einrichten' && <KindBearbeiten key={kind.id} kind={kind} neuLaden={() => laden()} weg={() => { setAktiv(null); laden(); }} />}
           </>
         )}
