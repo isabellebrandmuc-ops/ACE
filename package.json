@@ -10,6 +10,7 @@
   },
   "dependencies": {
     "@anthropic-ai/sdk": "1.16.0",
+    "@vercel/blob": "^2.9.0",
     "bcryptjs": "3.0.3",
     "jose": "6.2.19",
     "next": "16.5.0",

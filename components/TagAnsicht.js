@@ -1,4 +1,5 @@
 'use client';
+import TagesDateien from './TagesDateien';
 import { useEffect, useState, useCallback, useRef } from 'react';
 import { api } from '@/lib/api';
 
@@ -93,6 +94,7 @@ export default function TagAnsicht({ kind }) {
           {a && (
             <div className="karte">
               <h2>Heft und Hausaufgabenheft</h2>
+              <TagesDateien kindId={kind.id} tag={tag} />
               {(a.faecher || []).map((f, i) => (
                 <div className="fach" key={i}><h3>{f.fach}: {f.thema}</h3><ul>{(f.kernpunkte || []).map((k, j) => <li key={j}>{k}</li>)}{(f.offen || []).map((k, j) => <li key={'o' + j} className="offen">{k}</li>)}</ul></div>
               ))}

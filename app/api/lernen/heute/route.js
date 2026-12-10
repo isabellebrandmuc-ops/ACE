@@ -25,6 +25,7 @@ export async function GET() {
     faellig: await faelligeVokabeln(k.id, t),
     tagesplan: plan0,
     hausaufgaben: tag.hausaufgaben,
+    lerntyp: k.profil?.lerntyp || null,
     punkte: await punkteStand(k.id),
     pruefungen: anstehendePruefungen(k.profil, t, 14),
     fokus: { minuten: fokusMinuten(k.profil), runden: tag.fokusrunden || 0 },

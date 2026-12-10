@@ -4,7 +4,8 @@ import { verbrauche } from '@/lib/limit';
 import { lerntag, speichern, faelligeVokabeln } from '@/lib/lerntag';
 import { db } from '@/lib/db';
 import { heute } from '@/lib/zeit';
-import { ki, MODELL, COACH_REGELN, kontext } from '@/lib/ai';
+import { COACH_REGELN, kontext } from '@/lib/ai';
+import { antwortStream, WEB_REGEL } from '@/lib/chatstream';
 import { tagesplan, tagesplanText } from '@/lib/tagesplan';
 import { dokumenteText, abschnitte } from '@/lib/dokumente';
 import { fokusMinuten, serie, wochenziel, letzterVorsatz, buecher, buecherText, schuleText } from '@/lib/verantwortung';
@@ -41,27 +42,9 @@ export async function POST(req) {
   const extraText = `\nWochenziel des Kindes: ${wz ? wz.ziel : 'noch keins gesetzt'}\nLerntage am Stück (Serie): ${se}\nVorsatz vom letzten Mal: ${vs?.vorsatz ? `„${vs.vorsatz}“ (am ${vs.tag})` : 'keiner'}${vs?.ampel ? `, Selbsteinschätzung damals: ${JSON.stringify(vs.ampel)}` : ''}\nFokuszeit für dieses Kind: ${fokusMinuten(k.profil)} Minuten, heute geschafft: ${t.fokusrunden || 0} Runden\nSCHULBÜCHER:\n${buecherText(bu)}\nHAUSAUFGABEN HEUTE (vom Kind eingetragen): ${t.hausaufgaben ? ((t.hausaufgaben.liste || []).filter((x) => x.hat).map((x) => `${x.fach}: ${x.aufgabe}${x.bis ? ' bis ' + x.bis : ''}${x.erledigt ? ' (erledigt)' : ''}`).join('; ') || 'keine') : 'noch nicht abgefragt – frag zuerst danach'}\nAKTUELLE NOTEN: ${(await db()`select fach, art, note::float as note from noten where kind_id = ${k.id} order by datum desc limit 20`).map((n) => `${n.fach} ${n.art} ${n.note}`).join('; ') || 'keine eingetragen'}\n${await dokumenteText(k, t.tag, frage, themen)}\n${schuleText(k.profil)}`;
   const system = `${COACH_REGELN}\n\nKONTEXT VON DEN ELTERN:\n${kontext(k.name, k.profil, t.tag, { analyse: t.analyse, erledigt: t.erledigt, vokabeln: faellig, material })}\n${planText}${extraText}${zusatz}`;
 
-  const enc = new TextEncoder();
-  const body = new ReadableStream({
-    async start(ctrl) {
-      let antwort = '';
-      try {
-        const stream = ki().messages.stream({ model: MODELL(), max_tokens: 4000, system, messages: verlauf });
-        for await (const ev of stream) {
-          if (ev.type === 'content_block_delta' && ev.delta?.type === 'text_delta') {
-            antwort += ev.delta.text; ctrl.enqueue(enc.encode(ev.delta.text));
-          }
-        }
-        const fin = await stream.finalMessage().catch(() => null);
-        if (fin?.stop_reason === 'max_tokens') console.warn('Chat abgeschnitten', fin.usage);
-        t.chat = [...(t.chat || []), { role: 'user', content: eingabe }, { role: 'assistant', content: antwort }].slice(-80);
-        await speichern(t);
-      } catch (e) {
-        console.error(e);
-        if (!antwort) ctrl.enqueue(enc.encode('Ups, ich hatte gerade einen Aussetzer. Schick deine Nachricht bitte nochmal.'));
-      }
-      ctrl.close();
-    }
-  });
+  const body = antwortStream({ system: system + WEB_REGEL, messages: verlauf, fertig: async (antwort) => {
+    t.chat = [...(t.chat || []), { role: 'user', content: eingabe }, { role: 'assistant', content: antwort }].slice(-80);
+    await speichern(t);
+  } });
   return new Response(body, { headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' } });
 }

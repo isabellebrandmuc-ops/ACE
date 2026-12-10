@@ -1,4 +1,6 @@
 import { anhangBloecke } from '@/lib/anhang';
+import { ablegenAlle } from '@/lib/ablage';
+import { heute as heuteIso } from '@/lib/zeit';
 import { json, fehler } from '@/lib/auth';
 import { aktuellesKind } from '@/lib/zugriff';
 import { verbrauche } from '@/lib/limit';
@@ -27,6 +29,7 @@ export async function POST(req) {
     const t = await lerntag(k.id);
     t.analyse = analyse; t.erledigt = {};
     await speichern(t);
+    await ablegenAlle(k.id, 'tag:' + heuteIso(), bloecke.originale, 'Heftfoto');
     return json({ analyse });
   } catch (e) {
     console.error(e);

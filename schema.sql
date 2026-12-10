@@ -199,3 +199,24 @@ create table if not exists einladungen (
 );
 alter table lerntage add column if not exists hausaufgaben jsonb;
 alter table kinder add column if not exists zielnoten jsonb not null default '{}'::jsonb;
+
+-- v15: dauerhafter Chat pro Fach, Originaldateien
+create table if not exists fach_chats (
+  kind_id uuid not null references kinder(id) on delete cascade,
+  fach text not null,
+  nachrichten jsonb not null default '[]'::jsonb,
+  aktualisiert_am timestamptz not null default now(),
+  primary key (kind_id, fach)
+);
+create table if not exists dateien (
+  id uuid primary key default gen_random_uuid(),
+  kind_id uuid not null references kinder(id) on delete cascade,
+  bezug text not null,
+  name text not null default '',
+  typ text not null,
+  groesse int not null default 0,
+  blob_url text,
+  daten bytea,
+  erstellt_am timestamptz not null default now()
+);
+create index if not exists dateien_bezug on dateien(kind_id, bezug);

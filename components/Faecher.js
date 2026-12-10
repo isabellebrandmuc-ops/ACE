@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import { api } from '@/lib/api';
 import { dateienVorbereiten, ANNEHMEN, istPdf } from '@/lib/dateien';
+import FachChat from './FachChat';
 
 const datum = (ts) => new Intl.DateTimeFormat('de-DE', { timeZone: 'Europe/Berlin', day: 'numeric', month: 'numeric', year: '2-digit' }).format(new Date(ts));
 const gleich = (a, b) => String(a || '').toLowerCase().replace(/[^a-zäöüß]/g, '').slice(0, 4) === String(b || '').toLowerCase().replace(/[^a-zäöüß]/g, '').slice(0, 4);
@@ -16,6 +17,9 @@ export default function Faecher({ kindId, ueben }) {
   const [titel, setTitel] = useState('');
   const [meldung, setMeldung] = useState(null);
   const [offen, setOffen] = useState(null); // {id, inhalt}
+  const [raum, setRaum] = useState('chat');
+  const [noten, setNoten] = useState([]);
+  useEffect(() => { api(`/api/noten${q}`).then((r) => setNoten(r.noten)).catch(() => {}); }, [kindId]); // eslint-disable-line react-hooks/exhaustive-deps
   const laden = () => api(`/api/dokumente${q}`).then((r) => { setD(r); setFach((f) => f || r.faecher[0] || ''); }).catch((e) => setMeldung({ art: 'fehler', text: e.message }));
   useEffect(() => { laden(); }, [kindId]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!d) return <div className="karte"><p className="status">{meldung?.text || 'Lädt …'}</p></div>;
@@ -95,6 +99,15 @@ export default function Faecher({ kindId, ueben }) {
       {!fach ? <p className="klein">Leg zuerst ein Fach an oder trag den Stundenplan ein.</p> : (
         <>
           <h3 style={{ marginTop: 14 }}>{fach}</h3>
+          <div className="segment" role="tablist" style={{ marginBottom: 12 }}>
+            {[['chat', 'Ace-Chat'], ['unterlagen', `Unterlagen (${liste.length})`], ['noten', 'Noten']].map(([k, l]) => <button key={k} role="tab" aria-selected={raum === k} className={raum === k ? 'an' : ''} onClick={() => setRaum(k)}>{l}</button>)}
+          </div>
+          {raum === 'chat' && <FachChat fach={fach} kindId={kindId} eingebettet />}
+          {raum === 'noten' && (() => { const n = noten.filter((x) => gleich(x.fach, fach)); const m = n.length ? n.reduce((a, x) => a + x.note, 0) / n.length : null;
+            return n.length === 0 ? <p className="klein">Noch keine Noten in {fach}. Eintragen unter „Erfolge“.</p> : (
+              <><p>Durchschnitt aller Noten: <b>{m.toFixed(2).replace('.', ',')}</b> <span className="klein">(genauer Schnitt unter „Erfolge“)</span></p>
+              <ul className="belohnungen">{n.map((x) => <li key={x.id}><span>{x.art}{x.thema ? ` · ${x.thema}` : ''} <span className="klein">{x.datum.split('-').reverse().join('.')}</span></span><b>{String(x.note).replace('.', ',')}</b></li>)}</ul></>); })()}
+          {raum === 'unterlagen' && <>
           {liste.length === 0 ? <p className="klein">Noch keine Unterlagen in {fach}.</p> : (
             <ul className="doks">{liste.map((x) => (
               <li key={x.id}>
@@ -107,6 +120,7 @@ export default function Faecher({ kindId, ueben }) {
                     <button className="x" aria-label="Löschen" onClick={() => loeschen(x)}>✕</button>
                   </span>
                 </div>
+                {x.dateien?.length > 0 && <div className="originale">{x.dateien.map((f, i) => <a key={f.id} className="btn rand klein-btn" href={`/api/dateien/${f.id}`} target="_blank" rel="noopener">{f.typ === 'application/pdf' ? 'PDF öffnen' : `Foto ${x.dateien.length > 1 ? i + 1 : ''} öffnen`}</a>)}</div>}
                 {offen?.id === x.id && <pre className="dokinhalt">{offen.inhalt}</pre>}
               </li>
             ))}</ul>
@@ -118,7 +132,8 @@ export default function Faecher({ kindId, ueben }) {
           <div className="zeile" style={{ marginTop: 10 }}>
             <label className="btn rand fotoknopf">In {fach} hochladen (Foto oder PDF)<input type="file" accept={ANNEHMEN} multiple hidden onChange={(e) => { hoch(e.target.files); e.target.value = ''; }} /></label>
           </div>
-          <p className="klein">Du kannst beliebig viele Fotos auf einmal wählen; sie werden zu einer Unterlage. PDFs liest Ace komplett, auch dicke (bis 300 Seiten). Eingescannte PDFs dauern länger, etwa eine halbe Minute pro 4 Seiten. Gespeichert wird der Text, nicht die Datei.</p>
+          <p className="klein">Du kannst beliebig viele Fotos auf einmal wählen; sie werden zu einer Unterlage. PDFs liest Ace komplett, auch dicke (bis 300 Seiten). Eingescannte PDFs dauern länger, etwa eine halbe Minute pro 4 Seiten.</p>
+          </>}
         </>
       )}
       {ohneFach.length > 0 && <p className="klein">{ohneFach.length} Unterlage(n) ohne Fach – bitte zuordnen.</p>}

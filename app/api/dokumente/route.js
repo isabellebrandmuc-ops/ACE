@@ -7,6 +7,7 @@ import { ki, MODELL, DOKUMENT_PROMPT, DOK_META_PROMPT, textAus, jsonAlle } from 
 import { pdfText } from '@/lib/pdf';
 import { randomUUID } from 'node:crypto';
 import { faecherVon } from '@/lib/dokumente';
+import { ablegen, ablegenAlle, dateienZu } from '@/lib/ablage';
 
 export const maxDuration = 60;
 const ARTEN = ['Arbeitsblatt', 'Aufgaben', 'Merkblatt', 'Hefteintrag', 'Lösungen', 'Probe/Test', 'Buchseiten', 'Sonstiges'];
@@ -30,6 +31,8 @@ export async function GET(req) {
     return d ? json({ dokument: d }) : fehler('Nicht gefunden', 404);
   }
   const dokumente = await db()`select id, fach, art, titel, zusammenfassung, von, erstellt_am, seiten, status, gelesen, length(inhalt)::int as zeichen from dokumente where kind_id = ${w.k.id} order by erstellt_am desc limit 500`;
+  const dat = await dateienZu(w.k.id, dokumente.map((d) => 'dok:' + d.id));
+  for (const d of dokumente) d.dateien = dat.filter((x) => x.bezug === 'dok:' + d.id).map(({ id, name, typ }) => ({ id, name, typ }));
   return json({ dokumente, faecher: await faecherVon(w.k), arten: ARTEN });
 }
 
@@ -82,12 +85,14 @@ export async function POST(req) {
       const [r] = await db()`insert into dokumente (kind_id, fach, art, titel, zusammenfassung, inhalt, von, seiten, gelesen)
         values (${w.k.id}, ${fach || String(meta.fach || '').slice(0, 40)}, ${art}, ${String(body.titel || meta.titel || art).slice(0, 120)}, ${String(meta.zusammenfassung || '').slice(0, 400)}, ${inhalt}, ${w.von}, ${seiten}, ${seiten})
         returning id, fach, art, titel, zusammenfassung, von, erstellt_am, seiten, status`;
+      await ablegen(w.k.id, 'dok:' + r.id, { name: r.titel, typ: 'application/pdf', b64 });
       return json({ dokument: r });
     }
     // Eingescanntes PDF: Seite für Seite über /api/dokumente/seiten
     const [r] = await db()`insert into dokumente (kind_id, fach, art, titel, zusammenfassung, inhalt, von, seiten, status, quelle)
       values (${w.k.id}, ${fach}, ${art}, ${String(body.titel || art).slice(0, 120)}, '', '', ${w.von}, ${seiten}, 'laeuft', ${quelle})
       returning id, fach, art, titel, zusammenfassung, von, erstellt_am, seiten, status`;
+    await ablegen(w.k.id, 'dok:' + r.id, { name: r.titel, typ: 'application/pdf', b64 });
     return json({ dokument: r, weiter: { id: r.id, seiten } });
   }
 
@@ -110,11 +115,13 @@ export async function POST(req) {
     if (ziel) {
       const [r] = await db()`update dokumente set inhalt = ${`${ziel.inhalt}\n\n${d.inhalt}`.slice(0, 600000)} where id = ${ziel.id}
         returning id, fach, art, titel, zusammenfassung, von, erstellt_am, seiten, status`;
+      await ablegenAlle(w.k.id, 'dok:' + r.id, bloecke.originale, r.titel);
       return json({ dokument: r });
     }
     const [r] = await db()`insert into dokumente (kind_id, fach, art, titel, zusammenfassung, inhalt, von)
       values (${w.k.id}, ${fach || String(d.fach || '').slice(0, 40)}, ${art}, ${String(body.titel || d.titel || art).slice(0, 120)}, ${String(d.zusammenfassung || '').slice(0, 400)}, ${String(d.inhalt || '').slice(0, 60000)}, ${w.von})
       returning id, fach, art, titel, zusammenfassung, von, erstellt_am, seiten, status`;
+    await ablegenAlle(w.k.id, 'dok:' + r.id, bloecke.originale, r.titel);
     return json({ dokument: r });
   } catch (e) { console.error(e); return fehler('Die Unterlage konnte nicht gelesen werden. Bitte nochmal versuchen.', 502); }
 }
@@ -126,5 +133,6 @@ export async function DELETE(req) {
   if (!/^[0-9a-f-]{36}$/i.test(id)) return fehler('Ungültig');
   const [d] = await db()`delete from dokumente where id = ${id} and kind_id = ${w.k.id} returning quelle`;
   if (d?.quelle) await db()`delete from uploads where id = ${d.quelle}`;
+  await db()`delete from dateien where kind_id = ${w.k.id} and bezug = ${'dok:' + id}`;
   return json({ ok: true });
 }

@@ -13,7 +13,9 @@ export async function PUT(req, { params }) {
   const [k, err] = await laden(params); if (err) return err;
   const body = await req.json().catch(() => ({}));
   const name = String(body.name || k.name).trim().slice(0, 40) || k.name;
-  await db()`update kinder set name = ${name}, profil = ${db().json(saubererProfil(body.profil))} where id = ${k.id}`;
+  const neu = saubererProfil(body.profil);
+  if (k.profil?.lerntyp) neu.lerntyp = k.profil.lerntyp; // vom Kind selbst, Eltern ändern ihn nicht
+  await db()`update kinder set name = ${name}, profil = ${db().json(neu)} where id = ${k.id}`;
   return json({ ok: true });
 }
 export async function DELETE(req, { params }) {

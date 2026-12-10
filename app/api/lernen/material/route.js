@@ -1,4 +1,6 @@
 import { anhangBloecke } from '@/lib/anhang';
+import { ablegenAlle } from '@/lib/ablage';
+import { heute as heuteIso } from '@/lib/zeit';
 import { json, fehler } from '@/lib/auth';
 import { aktuellesKind } from '@/lib/zugriff';
 import { verbrauche } from '@/lib/limit';
@@ -24,6 +26,7 @@ export async function POST(req) {
     const t = await lerntag(k.id);
     t.material = [...(t.material || []), { titel: String(m.titel || 'Material').slice(0, 80), inhalt: String(m.inhalt || '').slice(0, 12000) }].slice(-3);
     await speichern(t);
+    await ablegenAlle(k.id, 'tag:' + heuteIso(), bloecke.originale, 'Material');
     return json({ titel: m.titel, anzahl: t.material.length });
   } catch (e) { console.error(e); return fehler('Das Material konnte nicht gelesen werden. Bitte nochmal versuchen.', 502); }
 }

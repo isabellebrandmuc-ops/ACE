@@ -7,7 +7,9 @@ import { Wochenziel, WoSindWir, Reflexion } from '@/components/Verantwortung';
 import Faecher from '@/components/Faecher';
 import Stundenplan from '@/components/Stundenplan';
 import HausaufgabenCheck from '@/components/HausaufgabenCheck';
+import TagesDateien from '@/components/TagesDateien';
 import Erfolge from '@/components/Erfolge';
+import Lerntyp from '@/components/Lerntyp';
 import { TECHNIKEN } from '@/lib/techniken';
 import { dateienVorbereiten, istPdf, ANNEHMEN } from '@/lib/dateien';
 
@@ -70,7 +72,7 @@ export default function Lernen() {
       </header>
       <main className="haupt">
         {fehler && <p className="fehler">{fehler}</p>}
-        {!d ? <p className="status">Lädt …</p> : tab === 'heute' ? <Heute d={d} neuLaden={laden} auftrag={auftrag} auftragErledigt={() => setAuftrag(null)} zuVokabeln={(f) => { setVokFach(f || ''); setTab('vok'); }} /> : tab === 'vok' ? <Vokabeln neuLaden={laden} startFach={vokFach} /> : tab === 'faecher' ? <Faecher ueben={async (x) => { try { const r = await api('/api/lernen/ueben', { id: x.id }); setAuftrag(`Ich möchte mit meiner Unterlage „${r.titel}“ üben. Schau sie dir an und fang mit mir an: erst kurz, worum es geht, dann eine Aufgabe oder Frage nach der anderen.`); setTab('heute'); } catch (e) { setFehler(e.message); } }} /> : tab === 'erfolge' ? <Erfolge serie={d.serie} /> : <Techniken los={(t) => { setAuftrag(t); setTab('heute'); }} />}
+        {!d ? <p className="status">Lädt …</p> : tab === 'heute' ? <Heute d={d} neuLaden={laden} auftrag={auftrag} auftragErledigt={() => setAuftrag(null)} zuVokabeln={(f) => { setVokFach(f || ''); setTab('vok'); }} /> : tab === 'vok' ? <Vokabeln neuLaden={laden} startFach={vokFach} /> : tab === 'faecher' ? <Faecher ueben={async (x) => { try { const r = await api('/api/lernen/ueben', { id: x.id }); setAuftrag(`Ich möchte mit meiner Unterlage „${r.titel}“ üben. Schau sie dir an und fang mit mir an: erst kurz, worum es geht, dann eine Aufgabe oder Frage nach der anderen.`); setTab('heute'); } catch (e) { setFehler(e.message); } }} /> : tab === 'erfolge' ? <Erfolge serie={d.serie} /> : <><Lerntyp vorher={d.lerntyp} /><Techniken los={(t) => { setAuftrag(t); setTab('heute'); }} /></>}
       </main>
     </>
   );
@@ -223,6 +225,7 @@ function Heute({ d, neuLaden, auftrag, auftragErledigt, zuVokabeln }) {
             <span className="chip gelb">{plan.erledigt} / {plan.gesamt}</span>
           </div>
           <div className="fortschritt"><span style={{ width: `${plan.gesamt ? Math.round(plan.erledigt / plan.gesamt * 100) : 0}%` }} /></div>
+          <TagesDateien neu={analyse} />
           {plan.erledigt === plan.gesamt ? <p className="hinweis" style={{ margin: '6px 0 0' }}>Alles geschafft für heute. Stark!</p>
             : <p className="hinweis" style={{ margin: '6px 0 0' }}>Tipp auf einen Punkt, dann siehst du genau, was du tun sollst.</p>}
           {planStatus && <div className={`meldung ${planStatus.startsWith('Ace arbeitet') ? 'laeuft' : 'fehler'}`}>{planStatus.startsWith('Ace arbeitet') && <span className="kreisel" aria-hidden="true" />}{planStatus}</div>}
