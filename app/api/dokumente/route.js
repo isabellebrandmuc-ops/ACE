@@ -133,6 +133,8 @@ export async function DELETE(req) {
   if (!/^[0-9a-f-]{36}$/i.test(id)) return fehler('Ungültig');
   const [d] = await db()`delete from dokumente where id = ${id} and kind_id = ${w.k.id} returning quelle`;
   if (d?.quelle) await db()`delete from uploads where id = ${d.quelle}`;
-  await db()`delete from dateien where kind_id = ${w.k.id} and bezug = ${'dok:' + id}`;
+  const weg = await db()`delete from dateien where kind_id = ${w.k.id} and bezug = ${'dok:' + id} returning blob_url`;
+  const pfade = weg.map(x => x.blob_url).filter(Boolean);
+  if (pfade.length && process.env.BLOB_READ_WRITE_TOKEN) { try { const { del } = await import('@vercel/blob'); await del(pfade); } catch (e) { console.error('blob del', e); } }
   return json({ ok: true });
 }

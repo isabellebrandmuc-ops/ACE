@@ -11,7 +11,13 @@ export async function GET(req, { params }) {
   const fid = await eigeneFamilie(), kind = await aktuellesKind();
   if (!(fid && fid === d.familie_id) && !(kind && kind.id === d.kind_id)) return fehler('Kein Zugriff', 403);
   let daten = d.daten;
-  if (!daten && d.blob_url) { const r = await fetch(d.blob_url); if (!r.ok) return fehler('Datei nicht erreichbar', 502); daten = Buffer.from(await r.arrayBuffer()); }
+  if (!daten && d.blob_url) {
+    // Privater Blob-Speicher: Datei nur über diese geprüfte Route lesbar
+    const { get } = await import('@vercel/blob');
+    const r = await get(d.blob_url, { access: 'private' }).catch(e => { console.error('blob get', e); return null; });
+    if (!r || r.statusCode !== 200) return fehler('Datei nicht erreichbar', 502);
+    daten = r.stream;
+  }
   const name = encodeURIComponent((d.name || 'datei').replace(/[^\wäöüÄÖÜß .-]/g, '')) + (d.typ === 'application/pdf' ? '.pdf' : '.jpg');
-  return new Response(daten, { headers: { 'Content-Type': d.typ, 'Content-Disposition': `inline; filename*=UTF-8''${name}`, 'Cache-Control': 'private, max-age=3600' } });
+  return new Response(daten, { headers: { 'Content-Type': d.typ, 'Content-Disposition': `inline; filename*=UTF-8''${name}`, 'Cache-Control': 'private, max-age=3600', 'X-Content-Type-Options': 'nosniff' } });
 }
