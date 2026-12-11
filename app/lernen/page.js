@@ -59,7 +59,7 @@ export default function Lernen() {
   async function abmelden() { await api('/api/abmelden', {}); location.href = '/kind'; }
 
   return (
-    <>
+    <div className={tab === 'heute' ? 'breit' : ''}>
       <header className="kopf">
         <div className="kopf-in"><span className="marke">Ace<span className="ml" aria-hidden="true"></span> {d && <small>mit {d.name}</small>}</span><button className="rand" style={{ color: 'inherit', borderColor: 'currentColor', minHeight: 36, padding: '4px 12px' }} onClick={abmelden}>Abmelden</button></div>
         <nav className="tabs">
@@ -74,7 +74,7 @@ export default function Lernen() {
         {fehler && <p className="fehler">{fehler}</p>}
         {!d ? <p className="status">Lädt …</p> : tab === 'heute' ? <Heute d={d} neuLaden={laden} auftrag={auftrag} auftragErledigt={() => setAuftrag(null)} zuVokabeln={(f) => { setVokFach(f || ''); setTab('vok'); }} /> : tab === 'vok' ? <Vokabeln neuLaden={laden} startFach={vokFach} /> : tab === 'faecher' ? <Faecher ueben={async (x) => { try { const r = await api('/api/lernen/ueben', { id: x.id }); setAuftrag(`Ich möchte mit meiner Unterlage „${r.titel}“ üben. Schau sie dir an und fang mit mir an: erst kurz, worum es geht, dann eine Aufgabe oder Frage nach der anderen.`); setTab('heute'); } catch (e) { setFehler(e.message); } }} /> : tab === 'erfolge' ? <Erfolge serie={d.serie} /> : <><Lerntyp vorher={d.lerntyp} /><Techniken los={(t) => { setAuftrag(t); setTab('heute'); }} /></>}
       </main>
-    </>
+    </div>
   );
 }
 
@@ -203,19 +203,8 @@ function Heute({ d, neuLaden, auftrag, auftragErledigt, zuVokabeln }) {
   const morgen = d.naechster.wt;
   return (
     <>
-      <div className={`hero${spricht ? ' spricht' : ''}`}>
-        <AceFigur />
-        <div>
-          <div className="blase"><b>Ace</b>{d.heute.frei
-            ? <>Hi {d.name}! Heute ist schulfrei ({d.heute.frei.name}). Wenn du magst, machen wir eine kurze, lockere Runde: Vokabeln oder ein Thema, das noch wackelt. Erholung zählt aber auch.</>
-            : <>Hi {d.name}! {d.hausaufgaben ? `Noch ${plan ? plan.gesamt - plan.erledigt : ''} Punkte auf deinem Plan. Von oben nach unten, los geht’s!` : 'Zuerst der Hausaufgaben-Check, dann arbeitest du deinen Plan von oben nach unten ab.'}</>}</div>
-          <div className="chips"><span className="chip gelb">Heute, {d.heute.wt}</span>{d.heute.frei && <span className="chip">{d.heute.frei.name}{d.heute.frei.bis ? ` bis ${kurz(d.heute.frei.bis)}` : ''}</span>}{d.punkte && <span className="chip">★ {d.punkte.stand} Punkte</span>}{d.serie > 0 && <span className="chip">{d.serie} Tage am Stück</span>}</div>
-          {!d.heute.frei && d.ferien && d.ferienInTagen <= 21 && <div className="chips"><span className="chip" style={{ background: 'var(--blue)', color: 'var(--blueInk)' }}>{d.ferien.name} {d.ferienInTagen === 1 ? 'ab morgen' : `in ${d.ferienInTagen} Tagen`}</span></div>}
-          {(d.pruefungen || []).length > 0 && <div className="chips">{d.pruefungen.map((x, i) => <span key={i} className="chip" style={{ background: 'var(--red)', color: '#fff' }}>{x.fach} {x.art || 'Prüfung'} {x.inTagen === 0 ? 'heute' : x.inTagen === 1 ? 'morgen' : `in ${x.inTagen} Tagen`}</span>)}</div>}
-
-        </div>
-      </div>
-
+      <div className="heute-raster">
+        <aside className="seitenleiste" aria-label="Aufgaben, Plan und Stundenplan">
       {!d.heute.frei && <HausaufgabenCheck faecher={d.heute.faecher} start={d.hausaufgaben} naechster={d.naechster?.tag} onPlan={(r) => { if (r.tagesplan) setPlan(r.tagesplan); }} />}
 
       {plan && (
@@ -258,9 +247,46 @@ function Heute({ d, neuLaden, auftrag, auftragErledigt, zuVokabeln }) {
 
       <Wochenziel d={d} />
 
+        </aside>
+        <div className="arbeitsflaeche">
+          <button className="zum-chat" onClick={() => document.getElementById('chat-karte')?.scrollIntoView({ behavior: 'smooth' })}>Zum Ace-Chat</button>
+      <div className={`hero${spricht ? ' spricht' : ''}`}>
+        <AceFigur />
+        <div>
+          <div className="blase"><b>Ace</b>{d.heute.frei
+            ? <>Hi {d.name}! Heute ist schulfrei ({d.heute.frei.name}). Wenn du magst, machen wir eine kurze, lockere Runde: Vokabeln oder ein Thema, das noch wackelt. Erholung zählt aber auch.</>
+            : <>Hi {d.name}! {d.hausaufgaben ? `Noch ${plan ? plan.gesamt - plan.erledigt : ''} Punkte auf deinem Plan. Von oben nach unten, los geht’s!` : 'Zuerst der Hausaufgaben-Check, dann arbeitest du deinen Plan von oben nach unten ab.'}</>}</div>
+          <div className="chips"><span className="chip gelb">Heute, {d.heute.wt}</span>{d.heute.frei && <span className="chip">{d.heute.frei.name}{d.heute.frei.bis ? ` bis ${kurz(d.heute.frei.bis)}` : ''}</span>}{d.punkte && <span className="chip">★ {d.punkte.stand} Punkte</span>}{d.serie > 0 && <span className="chip">{d.serie} Tage am Stück</span>}</div>
+          {!d.heute.frei && d.ferien && d.ferienInTagen <= 21 && <div className="chips"><span className="chip" style={{ background: 'var(--blue)', color: 'var(--blueInk)' }}>{d.ferien.name} {d.ferienInTagen === 1 ? 'ab morgen' : `in ${d.ferienInTagen} Tagen`}</span></div>}
+          {(d.pruefungen || []).length > 0 && <div className="chips">{d.pruefungen.map((x, i) => <span key={i} className="chip" style={{ background: 'var(--red)', color: '#fff' }}>{x.fach} {x.art || 'Prüfung'} {x.inTagen === 0 ? 'heute' : x.inTagen === 1 ? 'morgen' : `in ${x.inTagen} Tagen`}</span>)}</div>}
+
+        </div>
+      </div>
+
+      <div className="karte" id="chat-karte">
+        <h2>Mit Ace lernen</h2>
+        <p className="hinweis">Tipp auf einen Schritt oder schreib bzw. sprich einfach los. Deine Eltern können sehen, woran du mit Ace arbeitest.</p>
+        <div className="schnell">{SCHNELL.map(([l, t, v]) => <button key={l} className="gelb" disabled={beschaeftigt} onClick={() => senden(t, v)}>{l}</button>)}</div>
+        <div className="chat" ref={chatRef} aria-live="polite">
+          {chat.map((m, i) => <div key={i} className={`nachricht ${m.role === 'user' ? 'kind-n' : 'ace-n'}`}>{m.content}</div>)}
+          {abschluss && <div className="nachricht ace-n"><b>Heute geschafft</b>{'\n'}{abschluss.zusammenfassung}{'\n\n'}Gut lief: {abschluss.gut}{'\n'}Noch üben: {abschluss.ueben}</div>}
+        </div>
+        <div className="senden">
+          <textarea value={text} placeholder="Deine Antwort …" onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); senden(); } }} />
+          {kannSprechen && <button className={`mikro${hoert ? ' an' : ''}`} onClick={mikro} aria-label={hoert ? 'Zuhören beenden' : 'Sprechen'}>{hoert ? 'Stopp' : 'Mikro'}</button>}
+          <button disabled={beschaeftigt} onClick={() => senden()}>Senden</button>
+        </div>
+        <div className="zeile" style={{ marginTop: 10 }}>
+          {kannVorlesen && <button className="rand" onClick={() => { if (vorlesen) speechSynthesis.cancel(); setVorlesen(!vorlesen); }}>Vorlesen: {vorlesen ? 'an' : 'aus'}</button>}
+          <label className="btn rand" style={{ display: 'inline-flex', alignItems: 'center', border: '2px solid var(--blue)', color: 'var(--blue)', background: 'transparent', borderRadius: 12, padding: '8px 14px', fontWeight: 800, cursor: 'pointer', minHeight: 44 }}>Material-Foto<input type="file" accept={ANNEHMEN} multiple hidden onChange={(e) => { materialHoch(e.target.files); e.target.value = ''; }} /></label>
+          <button className="rand" disabled={chat.length < 2 || beschaeftigt || reflektieren} onClick={() => setReflektieren(true)}>Sitzung abschließen</button>
+          <span className="status">{chatStatus || matStatus}</span>
+        </div>
+        {reflektieren && <Reflexion faecher={[...(analyse?.faecher || []).map((f) => f.fach), ...(d.heute.faecher || [])]} beschaeftigt={beschaeftigt} onFertig={abschliessen} abbrechen={() => setReflektieren(false)} />}
+      </div>
       <div className="karte" id="fotos-karte">
-        <h2><span className="nr">1</span>Heftfotos von heute</h2>
-        <p className="hinweis">Alle Hefteinträge von heute und die Seite im Hausaufgabenheft, bis zu 6 Fotos. Die Fotos werden nur ausgewertet, nicht gespeichert.</p>
+        <h2>Heftfotos von heute</h2>
+        <p className="hinweis">Alle Hefteinträge von heute und die Seite im Hausaufgabenheft, bis zu 6 Fotos. Ace liest sie aus und hebt die Originale auf, du findest sie oben im Tagesplan.</p>
         <label className="ablage">Fotos aufnehmen oder auswählen<input type="file" accept={ANNEHMEN} multiple onChange={(e) => { const alle = [...e.target.files]; setFotos(alle.slice(0, 6)); setFotoStatus(alle.length > 6 ? `Du hast ${alle.length} Fotos gewählt. Ace nimmt 6 pro Durchgang: erst diese 6 auswerten, dann die restlichen ${alle.length - 6}.` : ''); }} /></label>
         <div className="vorschau">{fotos.map((f, i) => istPdf(f) ? <span key={i} className="pdfchip">PDF: {f.name}</span> : <img key={i} src={URL.createObjectURL(f)} alt={`Foto ${i + 1}`} />)}</div>
         <div className="zeile"><button disabled={!fotos.length || fotoStatus === 'Ace liest dein Heft …' || fotoStatus.startsWith('Lade ')} onClick={auswerten}>Fotos auswerten</button><span className="status">{fotoStatus}</span></div>
@@ -284,26 +310,7 @@ function Heute({ d, neuLaden, auftrag, auftragErledigt, zuVokabeln }) {
 
       <WoSindWir buecher={d.buecher} />
 
-      <div className="karte" id="chat-karte">
-        <h2><span className="nr">2</span>Mit Ace lernen</h2>
-        <p className="hinweis">Tipp auf einen Schritt oder schreib bzw. sprich einfach los. Deine Eltern können sehen, woran du mit Ace arbeitest.</p>
-        <div className="schnell">{SCHNELL.map(([l, t, v]) => <button key={l} className="gelb" disabled={beschaeftigt} onClick={() => senden(t, v)}>{l}</button>)}</div>
-        <div className="chat" ref={chatRef} aria-live="polite">
-          {chat.map((m, i) => <div key={i} className={`nachricht ${m.role === 'user' ? 'kind-n' : 'ace-n'}`}>{m.content}</div>)}
-          {abschluss && <div className="nachricht ace-n"><b>Heute geschafft</b>{'\n'}{abschluss.zusammenfassung}{'\n\n'}Gut lief: {abschluss.gut}{'\n'}Noch üben: {abschluss.ueben}</div>}
         </div>
-        <div className="senden">
-          <textarea value={text} placeholder="Deine Antwort …" onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); senden(); } }} />
-          {kannSprechen && <button className={`mikro${hoert ? ' an' : ''}`} onClick={mikro} aria-label={hoert ? 'Zuhören beenden' : 'Sprechen'}>{hoert ? 'Stopp' : 'Mikro'}</button>}
-          <button disabled={beschaeftigt} onClick={() => senden()}>Senden</button>
-        </div>
-        <div className="zeile" style={{ marginTop: 10 }}>
-          {kannVorlesen && <button className="rand" onClick={() => { if (vorlesen) speechSynthesis.cancel(); setVorlesen(!vorlesen); }}>Vorlesen: {vorlesen ? 'an' : 'aus'}</button>}
-          <label className="btn rand" style={{ display: 'inline-flex', alignItems: 'center', border: '2px solid var(--blue)', color: 'var(--blue)', background: 'transparent', borderRadius: 12, padding: '8px 14px', fontWeight: 800, cursor: 'pointer', minHeight: 44 }}>Material-Foto<input type="file" accept={ANNEHMEN} multiple hidden onChange={(e) => { materialHoch(e.target.files); e.target.value = ''; }} /></label>
-          <button className="rand" disabled={chat.length < 2 || beschaeftigt || reflektieren} onClick={() => setReflektieren(true)}>Sitzung abschließen</button>
-          <span className="status">{chatStatus || matStatus}</span>
-        </div>
-        {reflektieren && <Reflexion faecher={[...(analyse?.faecher || []).map((f) => f.fach), ...(d.heute.faecher || [])]} beschaeftigt={beschaeftigt} onFertig={abschliessen} abbrechen={() => setReflektieren(false)} />}
       </div>
     </>
   );

@@ -42,6 +42,18 @@ export async function POST(req) {
   if (!w) return fehler('Nicht angemeldet', 401);
   const fach = String(body.fach || '').trim().slice(0, 40);
   const art = ARTEN.includes(body.art) ? body.art : 'Sonstiges';
+  // Original (Foto/PDF) zu einer schon ausgelesenen Unterlage nachreichen – ohne erneutes Auslesen
+  if (body.original) {
+    if (!/^[0-9a-f-]{36}$/i.test(String(body.original))) return fehler('Ungültig');
+    const [dok] = await db()`select id, titel from dokumente where id = ${body.original} and kind_id = ${w.k.id}`;
+    if (!dok) return fehler('Unterlage nicht gefunden', 404);
+    const bl = await anhangBloecke(body, w.fid, 6);
+    if (!bl.originale?.length) return fehler('Keine Fotos oder PDFs erhalten.');
+    const ids = await ablegenAlle(w.k.id, 'dok:' + dok.id, bl.originale, dok.titel);
+    for (const pid of body.pdfIds || []) if (/^[0-9a-f-]{36}$/i.test(pid)) await db()`delete from uploads where id = ${pid} and familie_id = ${w.fid}`;
+    if (!ids.length) return fehler('Die Datei konnte nicht gespeichert werden.', 502);
+    return json({ ok: true, anzahl: ids.length });
+  }
   // Umbenennen / verschieben
   if (body.id) {
     if (!/^[0-9a-f-]{36}$/i.test(body.id)) return fehler('Ungültig');

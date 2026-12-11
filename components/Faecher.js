@@ -59,6 +59,15 @@ export default function Faecher({ kindId, ueben }) {
       setMeldung({ art: 'fehler', text: `${e.message}${fertig.length ? ` Schon gespeichert: ${fertig.join(' · ')}.` : ''}` });
     }
   }
+  async function nachreichen(x, dateien) {
+    const liste = [...dateien]; if (!liste.length) return;
+    try {
+      const pdfs = liste.filter(istPdf), bilder = liste.filter((f) => !istPdf(f));
+      for (const f of pdfs) { setMeldung({ art: 'laeuft', text: `Speichere „${f.name}“ …` }); await api(`/api/dokumente${q}`, { original: x.id, ...(await dateienVorbereiten([f], { fortschritt: (t) => setMeldung({ art: 'laeuft', text: t }) })) }); }
+      for (let i = 0; i < bilder.length; i += 6) { setMeldung({ art: 'laeuft', text: `Speichere Fotos ${i + 1}–${Math.min(bilder.length, i + 6)} …` }); await api(`/api/dokumente${q}`, { original: x.id, ...(await dateienVorbereiten(bilder.slice(i, i + 6), { maxDateien: 6 })) }); }
+      await laden(); setMeldung({ art: 'ok', text: `Original zu „${x.titel}“ gespeichert.` });
+    } catch (e) { setMeldung({ art: 'fehler', text: e.message }); }
+  }
   async function weiterlesen(id, gelesen, seiten, still = false) {
     let g = gelesen;
     while (true) {
@@ -120,7 +129,10 @@ export default function Faecher({ kindId, ueben }) {
                     <button className="x" aria-label="Löschen" onClick={() => loeschen(x)}>✕</button>
                   </span>
                 </div>
-                {x.dateien?.length > 0 && <div className="originale">{x.dateien.map((f, i) => <a key={f.id} className="btn rand klein-btn" href={`/api/dateien/${f.id}`} target="_blank" rel="noopener">{f.typ === 'application/pdf' ? 'PDF öffnen' : `Foto ${x.dateien.length > 1 ? i + 1 : ''} öffnen`}</a>)}</div>}
+                {x.dateien?.length > 0 ? <div className="originale">{x.dateien.map((f, i) => f.typ === 'application/pdf'
+                  ? <a key={f.id} className="btn rand klein-btn" href={`/api/dateien/${f.id}`} target="_blank" rel="noopener">PDF öffnen</a>
+                  : <a key={f.id} className="daumen" href={`/api/dateien/${f.id}`} target="_blank" rel="noopener" title={`Foto ${i + 1} groß öffnen`}><img src={`/api/dateien/${f.id}`} alt={`Foto ${i + 1} von ${x.titel}`} loading="lazy" /></a>)}</div>
+                  : <div className="originale"><span className="klein">Original fehlt (vor dem 10.12. hochgeladen).</span> <label className="btn rand klein-btn">Foto/PDF nachreichen<input type="file" accept={ANNEHMEN} multiple hidden onChange={(e) => { nachreichen(x, e.target.files); e.target.value = ''; }} /></label></div>}
                 {offen?.id === x.id && <pre className="dokinhalt">{offen.inhalt}</pre>}
               </li>
             ))}</ul>
