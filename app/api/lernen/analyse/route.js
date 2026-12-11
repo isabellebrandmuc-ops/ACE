@@ -1,3 +1,4 @@
+import { hausaufgabeEintragen } from '@/lib/hausaufgaben';
 import { anhangBloecke } from '@/lib/anhang';
 import { ablegenAlle } from '@/lib/ablage';
 import { heute as heuteIso } from '@/lib/zeit';
@@ -30,6 +31,7 @@ export async function POST(req) {
     t.analyse = analyse; t.erledigt = {};
     await speichern(t);
     await ablegenAlle(k.id, 'tag:' + heuteIso(), bloecke.originale, 'Heftfoto');
+    for (const h of (analyse?.hausaufgaben || []).slice(0, 15)) if (h?.aufgabe) await hausaufgabeEintragen(k, h, 'heftfoto');
     return json({ analyse });
   } catch (e) {
     console.error(e);

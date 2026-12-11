@@ -198,3 +198,9 @@ button.verdeckt{color:var(--mute);font-style:italic;text-decoration:underline do
 .daumen img{width:100%;height:100%;object-fit:cover;display:block}
 @media(min-width:1000px){.arbeitsflaeche .schnell{flex-wrap:wrap;overflow:visible}.zum-chat{display:none}}
 .zum-chat{position:fixed;right:14px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:20;box-shadow:0 6px 18px rgba(80,40,160,.3)}
+.frist{display:inline-block;font-size:13px;font-weight:700;padding:1px 8px;border-radius:999px;background:var(--grid,#efeaff);color:var(--ink,#2a1f4d);white-space:nowrap}
+.frist.gelb{background:var(--yel);color:#2a2a00}.frist.rot{background:var(--red,#e5484d);color:#fff}
+.ha-liste li{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.ha-liste li label{flex:1}.ha-knoepfe{flex:none;gap:4px}
+.ha-edit{display:grid;gap:6px;width:100%}
+.ha-check{border-bottom:1px dashed var(--line,#e3dcf5);padding-bottom:10px;margin:8px 0 10px}

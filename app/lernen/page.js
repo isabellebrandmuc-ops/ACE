@@ -205,7 +205,7 @@ function Heute({ d, neuLaden, auftrag, auftragErledigt, zuVokabeln }) {
     <>
       <div className="heute-raster">
         <aside className="seitenleiste" aria-label="Aufgaben, Plan und Stundenplan">
-      {!d.heute.frei && <HausaufgabenCheck faecher={d.heute.faecher} start={d.hausaufgaben} naechster={d.naechster?.tag} onPlan={(r) => { if (r.tagesplan) setPlan(r.tagesplan); }} />}
+      <HausaufgabenCheck frei={!!d.heute.frei} onPlan={(r) => { if (r.tagesplan) setPlan(r.tagesplan); }} />
 
       {plan && (
         <div className="karte plan-karte">
@@ -295,11 +295,7 @@ function Heute({ d, neuLaden, auftrag, auftragErledigt, zuVokabeln }) {
             {(analyse.faecher || []).map((f, i) => (
               <div className="fach" key={i}><h3>{f.fach}: {f.thema}</h3><ul>{(f.kernpunkte || []).map((k, j) => <li key={j}>{k}</li>)}{(f.offen || []).map((k, j) => <li key={'o' + j} className="offen">{k}</li>)}</ul></div>
             ))}
-            {(analyse.hausaufgaben || []).length > 0 && (
-              <><h3>Hausaufgaben</h3><div className="ha">{analyse.hausaufgaben.map((h, i) => (
-                <label key={i}><input type="checkbox" checked={!!erledigt[i]} onChange={(e) => haken(i, e.target.checked)} /><span><b>{h.fach}</b> {h.aufgabe}{h.bis ? <span className="klein"> bis {h.bis}</span> : null}</span></label>
-              ))}</div></>
-            )}
+            {(analyse.hausaufgaben || []).length > 0 && <p className="hinweis"><b>{analyse.hausaufgaben.length} Hausaufgabe{analyse.hausaufgaben.length > 1 ? 'n' : ''}</b> aus dem Hausaufgabenheft stehen jetzt in deiner Liste links (mit Fach und Datum). Bitte kurz prüfen.</p>}
             {vk.length > 0 && <div className="zeile" style={{ marginTop: 12 }}><button className="rand" disabled={!!importiert} onClick={() => vokabelnUebernehmen(vk)}>{importiert || `${vk.length} Vokabeln in den Karteikasten`}</button></div>}
             {(analyse.unleserlich || []).filter(Boolean).length > 0 && <p className="klein">Nicht sicher lesbar: {analyse.unleserlich.filter(Boolean).join('; ')}</p>}
           </>

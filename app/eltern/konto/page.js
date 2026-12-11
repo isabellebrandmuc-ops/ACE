@@ -3,6 +3,7 @@ import { useEffect, useState, useCallback } from 'react';
 import Link from 'next/link';
 import { api } from '@/lib/api';
 import TagAnsicht from '@/components/TagAnsicht';
+import HausaufgabenCheck from '@/components/HausaufgabenCheck';
 import { SchulKarte, BuecherKarte } from '@/components/ElternSchule';
 import { STANDARD_REGELN } from '@/lib/vokabelregeln';
 import Faecher from '@/components/Faecher';
@@ -79,6 +80,7 @@ export default function ElternKonto() {
                 <button className={ansicht === 'einrichten' ? 'an' : 'rand'} onClick={() => setAnsicht('einrichten')}>Einrichten und Berichte</button>
               </div>
             )}
+            {kind && ansicht === 'heute' && <HausaufgabenCheck key={'ha' + kind.id} kindId={kind.id} />}
             {kind && ansicht === 'heute' && <TagAnsicht key={kind.id} kind={kind} />}
             {kind && ansicht === 'noten' && <><Punkte key={'p' + kind.id} kindId={kind.id} kindName={kind.name} /><Noten key={'n' + kind.id} kindId={kind.id} /></>}
             {kind && ansicht === 'einrichten' && mail !== null && (

@@ -220,3 +220,25 @@ create table if not exists dateien (
   erstellt_am timestamptz not null default now()
 );
 create index if not exists dateien_bezug on dateien(kind_id, bezug);
+
+-- v16: dauerhafte Hausaufgabenliste (Fach, Aufgabe, bis wann) über Tage hinweg
+create table if not exists hausaufgaben (
+  id uuid primary key default gen_random_uuid(),
+  kind_id uuid not null references kinder(id) on delete cascade,
+  fach text not null default '',
+  aufgabe text not null,
+  bis date,
+  erledigt_am timestamptz,
+  quelle text not null default 'kind',
+  erstellt_am timestamptz not null default now()
+);
+create index if not exists hausaufgaben_kind on hausaufgaben(kind_id, erledigt_am);
+-- einmalig: Einträge aus den Hausaufgaben-Checks der letzten 14 Tage übernehmen
+insert into hausaufgaben (kind_id, fach, aufgabe, bis, erledigt_am, quelle, erstellt_am)
+select l.kind_id, coalesce(x->>'fach', ''), x->>'aufgabe',
+  case when (x->>'bis') ~ '^\d{4}-\d{2}-\d{2}$' then (x->>'bis')::date end,
+  case when (x->>'erledigt')::boolean then now() end, 'check', now()
+from lerntage l, jsonb_array_elements(coalesce(l.hausaufgaben->'liste', '[]'::jsonb)) x
+where (x->>'hat')::boolean and coalesce(x->>'aufgabe', '') <> '' and l.tag >= to_char(current_date - 14, 'YYYY-MM-DD')
+  and not exists (select 1 from app_einstellungen where schluessel = 'ha_v16');
+insert into app_einstellungen (schluessel, wert) values ('ha_v16', 'ok') on conflict do nothing;
